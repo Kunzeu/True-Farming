@@ -154,6 +154,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { hasExclusiveAccess } from '@/lib/patreon-benefits';
 import HalloweenConfigEditor from '@/components/festivals/HalloweenConfigEditor';
 import { DEFAULT_HALLOWEEN_CONFIG, type HalloweenConfig } from '@/lib/halloween-config';
+import { gw2WikiUrl } from '@/lib/gw2-wiki';
 
 const HalloweenPage = () => {
   usePageTitle('pageTitles.halloween', 'Halloween Festival');
@@ -903,7 +904,12 @@ const HalloweenPage = () => {
                             {sortedCalculatorItems.map((item) => (
                               <tr key={item.id} className="border-b border-gray-700">
                                 <td className="py-2 text-white">
-                                  <div className="flex items-center gap-2">
+                                  <a
+                                    href={gw2WikiUrl(item.name, lang, { itemId: item.id })}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-2 hover:text-orange-300"
+                                  >
                                     {item.icon && (
                                       <Image
                                         src={item.icon}
@@ -915,7 +921,7 @@ const HalloweenPage = () => {
                                       />
                                     )}
                                     <span>{item.name}</span>
-                                  </div>
+                                  </a>
                                 </td>
                                 <td className="py-2 text-center">
                                   <input
@@ -1225,7 +1231,12 @@ const HalloweenPage = () => {
                                   {sortedPrimaryItems.map((item) => (
                                     <tr key={item.id} className="border-b border-gray-700">
                                       <td className="py-2 text-white">
-                                        <div className="flex items-center gap-2">
+                                        <a
+                                          href={gw2WikiUrl(item.name, lang, { itemId: item.id })}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="flex items-center gap-2 hover:text-orange-300"
+                                        >
                                           {item.icon && (
                                             <Image
                                               src={item.icon}
@@ -1237,7 +1248,7 @@ const HalloweenPage = () => {
                                             />
                                           )}
                                           <span className="text-sm">{item.name}</span>
-                                        </div>
+                                        </a>
                                       </td>
                                       <td className="py-2 text-center text-gray-300">
                                         {item.quantity.toLocaleString()}
