@@ -157,6 +157,10 @@ export default function NavMobileSheet({
     setIsUpdating(true);
     try {
       await updateUser({ gw2ApiKey: key });
+      if (user?.id) {
+        const { invalidateGw2AccountData } = await import('@/lib/gw2-client-api');
+        invalidateGw2AccountData(user.id);
+      }
       setAccountsOpen(false);
       if (typeof window !== 'undefined') {
         window.location.reload();

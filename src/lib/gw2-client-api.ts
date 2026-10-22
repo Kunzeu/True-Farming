@@ -17,6 +17,8 @@ const keyInflight = new Map<string, Promise<string | null>>();
 
 export function clearUserGw2ApiKeyCache(userId?: string) {
   if (!userId || keyCache?.userId === userId) keyCache = null;
+  if (!userId) keyInflight.clear();
+  else keyInflight.delete(userId);
 }
 
 /** Huella corta de la clave. No guarda el secreto en el nombre de la caché. */
@@ -65,7 +67,7 @@ export async function fetchUserGw2ApiKey(userId: string): Promise<string | null>
   if (!inflight) {
     inflight = (async () => {
       try {
-        const res = await fetch(`/api/users/${userId}/api-key?user_id=${userId}`, { cache: 'no-store' });
+        const res = await fetch(`/api/users/${userId}/api-key?user_id=${userId}&_=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return null;
         const data = await res.json();
         const key = typeof data.apiKey === 'string' ? data.apiKey.trim() : '';
@@ -167,7 +169,7 @@ export function readStoredGw2AccountName(keyTag?: string): string | null {
     const raw = sessionStorage.getItem('gw2_account_info');
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { name?: string; keyTag?: string };
-    if (keyTag && parsed.keyTag && parsed.keyTag !== keyTag) return null;
+    if (keyTag && parsed.keyTag !== keyTag) return null;
     return typeof parsed?.name === 'string' ? parsed.name : null;
   } catch {
     return null;

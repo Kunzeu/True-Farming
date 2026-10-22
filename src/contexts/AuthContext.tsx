@@ -970,7 +970,7 @@ function AuthProviderInternal({ children }: { children: ReactNode }) {
           }
         }
 
-        const response = await fetch(`/api/users/${currentUser.id}?full=true`, {
+        const response = await fetch(`/api/users/${currentUser.id}?full=true&_=${Date.now()}`, {
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -995,6 +995,10 @@ function AuthProviderInternal({ children }: { children: ReactNode }) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { password: _, ...safeUser } = data;
 
+        const serverUpdated = new Date(safeUser.updatedAt || 0).getTime();
+        const localUpdated = new Date(currentUser.updatedAt || 0).getTime();
+        const serverIsNewer = !(localUpdated > serverUpdated);
+
         const refreshedUser: User = {
           ...currentUser,
           email: safeUser.email,
@@ -1002,12 +1006,12 @@ function AuthProviderInternal({ children }: { children: ReactNode }) {
           role: safeUser.role,
           isActive: safeUser.isActive,
           discordId: safeUser.discordId,
-          gw2ApiKey: safeUser.gw2ApiKey,
+          gw2ApiKey: serverIsNewer ? safeUser.gw2ApiKey : currentUser.gw2ApiKey,
+          preferences: serverIsNewer ? safeUser.preferences : currentUser.preferences,
           // Si la API devuelve null/undefined, conservar lo que ya tengamos en memoria
           patreonId: safeUser.patreonId ?? currentUser.patreonId,
           patreonTier: safeUser.patreonTier ?? currentUser.patreonTier,
           patreonStatus: (safeUser.patreonStatus !== undefined ? safeUser.patreonStatus : currentUser.patreonStatus) ?? null,
-          preferences: safeUser.preferences,
           isAdmin: safeUser.role === 'admin',
           joinDate: currentUser.joinDate,
           lastLogin: currentUser.lastLogin,

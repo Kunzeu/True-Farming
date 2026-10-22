@@ -75,7 +75,7 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
   }, [userId]);
 
   const [summary, setSummary] = useState<AccountSummary | null>(initial?.summary ?? null);
-  const [gw2AccountName, setGw2AccountName] = useState<string | null>(initial?.gw2AccountName ?? null);
+  const [gw2AccountName, setGw2AccountName] = useState<string | null>(null);
   // No reutilizar la clave cacheada: puede ser la API de la cuenta anterior.
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,9 +116,10 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
     setLoading(true);
 
     try {
+      const authKey = user?.gw2ApiKey?.trim() || '';
       const [summaryResp, key] = await Promise.all([
-        fetch(`/api/users/${userId}/summary`, { cache: 'no-store' }),
-        fetchUserGw2ApiKey(userId),
+        fetch(`/api/users/${userId}/summary?_=${Date.now()}`, { cache: 'no-store' }),
+        authKey.length >= 10 ? Promise.resolve(authKey) : fetchUserGw2ApiKey(userId),
       ]);
 
       if (!summaryResp.ok) {
@@ -184,7 +185,7 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
         setRefreshing(false);
       }
     }
-  }, [userId, applyState]);
+  }, [userId, user?.gw2ApiKey, applyState]);
 
   useEffect(() => {
     void refresh();
