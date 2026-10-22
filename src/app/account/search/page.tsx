@@ -233,6 +233,7 @@ import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
 import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchAccountSearchIndex } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, readSessionCache, writeSessionCache } from '@/lib/gw2-client-cache';
 import { hasExclusiveAccess } from '@/lib/patreon-benefits';
@@ -262,7 +263,7 @@ const SearchPage = () => {
       return;
     }
 
-    const cacheKey = `gw2_search_${user.id}_${lang}`;
+    const cacheKey = `gw2_search_${user.id}_${gw2KeyTag(apiKey)}_${lang}`;
     const cached = readSessionCache<SearchResult[]>(cacheKey, GW2_CACHE_TTL.accountPage);
     if (cached?.length) {
       setIndex(cached);

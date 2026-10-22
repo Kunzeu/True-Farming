@@ -9,6 +9,10 @@ export function useAccountPageCache<T>(
   const applied = useRef(false);
 
   useEffect(() => {
+    applied.current = false;
+  }, [cacheKey]);
+
+  useEffect(() => {
     if (!cacheKey || applied.current) return;
     const cached = readSessionCache<T>(cacheKey, GW2_CACHE_TTL.accountPage);
     if (cached) {

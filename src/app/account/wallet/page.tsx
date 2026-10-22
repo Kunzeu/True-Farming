@@ -13,6 +13,7 @@ import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
 import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchWalletFromBrowser } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, writeSessionCache, readSessionCache } from '@/lib/gw2-client-cache';
 import { useAccountPageCache } from '@/hooks/useAccountPageCache';
@@ -254,7 +255,7 @@ const WalletPage = () => {
     setIsModalClosed(true);
   };
 
-  const cacheKey = user?.id ? `gw2_wallet_all_${user.id}_${lang}` : null;
+  const cacheKey = user?.id && apiKey ? `gw2_wallet_all_${user.id}_${gw2KeyTag(apiKey)}_${lang}` : null;
 
   const applyCachedWallet = useCallback(
     (cached: { wallet: WalletItem[]; currencies: Currency[] }) => {

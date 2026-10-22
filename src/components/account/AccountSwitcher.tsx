@@ -6,6 +6,7 @@ import { Users, Check, Settings, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import Link from 'next/link';
 import { validateGw2ApiKeyInBrowser } from '@/lib/gw2-client-validate';
+import { invalidateGw2AccountData } from '@/lib/gw2-client-api';
 
 export default function AccountSwitcher() {
   const { user, updateUser } = useAuth();
@@ -99,6 +100,7 @@ export default function AccountSwitcher() {
     setIsUpdating(true);
     try {
       await updateUser({ gw2ApiKey: key });
+      invalidateGw2AccountData(user.id);
       setIsOpen(false);
       if (typeof window !== 'undefined') {
         window.location.reload();

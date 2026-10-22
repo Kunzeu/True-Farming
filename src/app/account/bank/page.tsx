@@ -14,6 +14,7 @@ import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIn
 import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchBankFromBrowser, enrichBankWithPrices } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, writeSessionCache, readSessionCache } from '@/lib/gw2-client-cache';
 import { useAccountPageCache } from '@/hooks/useAccountPageCache';
@@ -133,7 +134,7 @@ const BankPage = () => {
     );
   };
 
-  const cacheKey = user?.id ? `gw2_bank_${user.id}_${lang}` : null;
+  const cacheKey = user?.id && apiKey ? `gw2_bank_${user.id}_${gw2KeyTag(apiKey)}_${lang}` : null;
 
   const applyCachedBank = useCallback((cached: (BankItem | null)[]) => {
     setBankItems(cached);

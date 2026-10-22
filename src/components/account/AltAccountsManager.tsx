@@ -6,6 +6,7 @@ import { Key, CheckCircle, AlertCircle, Trash2, ExternalLink, Plus, Save } from 
 import { useI18n } from '@/contexts/I18nContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { validateGw2ApiKeyInBrowser } from '@/lib/gw2-client-validate';
+import { invalidateGw2AccountData } from '@/lib/gw2-client-api';
 
 export default function AltAccountsManager() {
   const { user, updateUser } = useAuth();
@@ -148,6 +149,7 @@ export default function AltAccountsManager() {
     if (idToRemove === 'legacy-main-key') {
       try {
         await updateUser({ gw2ApiKey: '' });
+        invalidateGw2AccountData(user.id);
         setMessage({ text: t('profile.apiKey.removed', 'Account removed successfully.'), type: 'success' });
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('tf-auth-change'));
@@ -180,6 +182,7 @@ export default function AltAccountsManager() {
           apiKeys: newApiKeys
         }
       });
+      if (accountToRemove.key === currentKey) invalidateGw2AccountData(user.id);
       setMessage({ text: t('profile.apiKey.removed', 'Account removed successfully.'), type: 'success' });
       
       if (typeof window !== 'undefined') {
@@ -198,6 +201,7 @@ export default function AltAccountsManager() {
     if (!user || key === currentKey) return;
     try {
       await updateUser({ gw2ApiKey: key });
+      invalidateGw2AccountData(user.id);
       if (typeof window !== 'undefined') {
         window.location.reload();
       }

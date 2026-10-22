@@ -13,6 +13,7 @@ import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
 import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { useAccountPageCache } from '@/hooks/useAccountPageCache';
 import { fetchCharactersEnrichedFromBrowser, type EnrichedCharacter } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, writeSessionCache, readSessionCache } from '@/lib/gw2-client-cache';
@@ -49,7 +50,7 @@ const CharactersPage = () => {
     }
   }, [isApiHealthy]);
 
-  const cacheKey = user?.id ? `gw2_characters_${user.id}_${lang}` : null;
+  const cacheKey = user?.id && apiKey ? `gw2_characters_${user.id}_${gw2KeyTag(apiKey)}_${lang}` : null;
 
   const applyCachedCharacters = useCallback((cached: Character[]) => {
     setCharacters(cached);
