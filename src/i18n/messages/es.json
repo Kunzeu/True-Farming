@@ -1985,7 +1985,7 @@
   "characters.profession.guardian": "Guardián",
   "characters.profession.warrior": "Guerrero",
   "characters.profession.engineer": "Ingeniero",
-  "characters.profession.ranger": "Explorador",
+  "characters.profession.ranger": "Guardabozque",
   "characters.profession.thief": "Ladrón",
   "characters.profession.elementalist": "Elementalista",
   "characters.profession.mesmer": "Hipnotizador",
@@ -2789,7 +2789,7 @@
   "halloween.obtained.title": "Items Obtenidos",
   "halloween.obtained.waiting": "Esperando datos de apertura...",
   "halloween.obtained.sendIds": "Envía los IDs de los items obtenidos para actualizar las estadísticas",
-  "halloween.obtained.summaryDesc": "Análisis completo de los items obtenidos de 280,000 cajas abiertas. Los datos incluyen cantidades, tasas de drop y valores calculados al 85% del precio de venta.",
+  "halloween.obtained.summaryDesc": "Análisis completo de los items obtenidos de {boxes} cajas abiertas. Los datos incluyen cantidades, tasas de drop y valores calculados al 85% del precio de venta.",
   "halloween.obtained.proTip": "💡 Consejo Pro: Los precios se actualizan automáticamente cada 5 minutos desde la API de Guild Wars 2.",
   "halloween.table.value85": "Valor 85%",
   "halloween.table.perBox": "Por Caja",
@@ -2824,6 +2824,9 @@
   "riftEssenceCoffer.calculator.coffersNeeded": "Cofres necesarios:",
   "riftEssenceCoffer.calculator.desiredAmalgamated": "Amalgamadas deseadas",
   "riftEssenceCoffer.calculator.coffersPerAmalgamated": "cofres por ",
+  "riftEssenceCoffer.calculator.loadFromWallet": "Cargar desde Wallet",
+  "riftEssenceCoffer.calculator.inWallet": "En wallet:",
+  "riftEssenceCoffer.calculator.noApiKey": "Conecta tu API key para cargar directo desde tu wallet",
   "riftEssenceCoffer.creditData": "Fuente de datos:",
   "riftEssenceCoffer.detailedContent": "Contenido Detallado",
   "riftEssenceCoffer.detailedContentDescription": "Información detallada sobre el contenido del",
@@ -3082,6 +3085,7 @@
   "legendary.subtitle": "Armas, armadura, mochilas y trinkets: árbol de fabricación completo con precios en vivo del Bazar.",
   "legendary.searchPlaceholder": "Buscar legendaria…",
   "legendary.allGens": "Todas las gen",
+  "legendary.noGen": "Sin Gen",
   "legendary.kind.all": "Todo",
   "legendary.kind.weapon": "Armas",
   "legendary.kind.armor": "Armadura",
@@ -3146,5 +3150,20 @@
   "legendary.sort.listedHint": "Cantidad listada ahora en el Bazar (la API no da ventas/semana)",
   "settings.gw2Api.switchAccount": "Cambiar Cuenta",
   "settings.gw2Api.manageAccounts": "Gestionar Cuentas",
-  "settings.gw2Api.noAltAccounts": "Aún no se han añadido cuentas alternativas."
+  "settings.gw2Api.noAltAccounts": "Aún no se han añadido cuentas alternativas.",
+  "priceCheck": {
+    "title": "Verificador de Precios GW2",
+    "subtitle": "Consulta los precios del Trading Post para objetos populares",
+    "searchPlaceholder": "Buscar objetos por nombre...",
+    "noResults": "No se encontraron objetos",
+    "buyPrice": "Precio de Compra",
+    "sellPrice": "Precio de Venta",
+    "profit": "Ganancia (tras 15% de impuesto)",
+    "profitMargin": "ROI",
+    "loading": "Buscando objetos...",
+    "taxWarning": "Incluye el impuesto del 15% del Trading Post"
+  },
+  "pageTitles": {
+    "priceCheck": "Verificador de Precios GW2"
+  }
 }

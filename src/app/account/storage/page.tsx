@@ -12,6 +12,7 @@ import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
 import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchMaterialsFromBrowser, enrichMaterialPrices } from '@/lib/gw2-client-account-data';
 import type { MaterialStorageData } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, writeSessionCache } from '@/lib/gw2-client-cache';
@@ -51,7 +52,7 @@ const StoragePage = () => {
     if (isApiHealthy) setIsModalClosed(false);
   }, [isApiHealthy]);
 
-  const cacheKey = user?.id ? `gw2_storage_${user.id}_${lang}` : null;
+  const cacheKey = user?.id && apiKey ? `gw2_storage_${user.id}_${gw2KeyTag(apiKey)}_${lang}` : null;
 
   const applyCachedStorage = useCallback((cached: MaterialStorageData) => {
     setCategories(cached.categories);
@@ -272,10 +273,10 @@ const StoragePage = () => {
                       ) : (
                         <div className="w-12 h-12 bg-gray-700 rounded" />
                       )}
-                      <span className="text-xs text-center text-gray-300 line-clamp-2 leading-tight">
+                      <span className="text-sm text-center text-gray-300 line-clamp-2 leading-tight">
                         {material.name}
                       </span>
-                      <span className="text-blue-400 font-semibold text-sm">
+                      <span className="text-blue-400 font-semibold text-base">
                         {material.count.toLocaleString()}
                       </span>
                     </div>

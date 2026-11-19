@@ -12,6 +12,7 @@ import {
   Search,
   ShoppingCart,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
@@ -248,7 +249,10 @@ export default function LegendaryTrackerPage() {
     let list = data.legendaries.filter((entry) => {
       const entryKind = entry.kind ?? 'weapon';
       if (kind !== 'all' && entryKind !== kind) return false;
-      if (kind === 'weapon' && gen && entry.gen !== gen) return false;
+      if (kind === 'weapon' && gen !== 0) {
+        if (gen === -1 && entry.gen !== 0) return false;
+        if (gen > 0 && entry.gen !== gen) return false;
+      }
       if (kind === 'armor' && armorFilter !== 'all' && armorWeight(entry) !== armorFilter) return false;
       if (!needle) return true;
       const localized = items[entry.id]?.name ?? entry.name;
@@ -350,13 +354,13 @@ export default function LegendaryTrackerPage() {
             </div>
             {(kind === 'all' || kind === 'weapon') && (
               <div className="flex flex-wrap gap-1.5">
-                {[0, 1, 2, 3].map((value) => (
+                {[0, 1, 2, 3, -1].map((value) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => {
                       setGen(value);
-                      if (value) setKind('weapon');
+                      if (value !== 0) setKind('weapon');
                     }}
                     className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition ${
                       gen === value
@@ -364,7 +368,11 @@ export default function LegendaryTrackerPage() {
                         : 'border-slate-700/50 bg-slate-950/40 text-zinc-500 hover:text-white'
                     }`}
                   >
-                    {value === 0 ? t('legendary.allGens', 'All gens') : `Gen ${value}`}
+                    {value === 0
+                      ? t('legendary.allGens', 'All gens')
+                      : value === -1
+                        ? t('legendary.noGen', 'Sin Gen')
+                        : `Gen ${value}`}
                   </button>
                 ))}
               </div>
@@ -417,7 +425,9 @@ export default function LegendaryTrackerPage() {
               const entryKind = entry.kind ?? 'weapon';
               const badge =
                 entryKind === 'weapon'
-                  ? `G${entry.gen}`
+                  ? entry.gen > 0
+                    ? `G${entry.gen}`
+                    : 'EXP'
                   : entry.set
                     ? entry.set.split(' ')[0]
                     : entryKind.slice(0, 3).toUpperCase();
@@ -782,6 +792,48 @@ export default function LegendaryTrackerPage() {
                       }`}
                     >
                       {value <= 0 ? '✓' : Math.ceil(value).toLocaleString()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Logros / Ligados a cuenta (Account Requirements) */}
+        {tree && tree.accountRequirements.length > 0 && (
+          <div className={`${card} mt-4`}>
+            <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-white">
+              <Trophy className="h-4 w-4 text-amber-300" />
+              {t('legendary.accountTitle', 'Account bound & Achievements')}
+            </h2>
+            <p className="mb-3 text-xs text-zinc-500">
+              {t('legendary.accountSubtitle', 'Items that must be acquired through gameplay (achievements, map completion, or merchants).')}
+            </p>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+              {tree.accountRequirements.map((req) => {
+                const meta = items[req.id] ?? itemMeta(data, req.id);
+                return (
+                  <div
+                    key={req.id}
+                    className="flex items-center gap-2 rounded-lg border border-slate-700/50 bg-slate-900/40 px-2.5 py-1.5"
+                  >
+                    {meta.icon && (
+                      <Image src={meta.icon} alt="" width={20} height={20} className="rounded" />
+                    )}
+                    <a
+                      href={gw2WikiUrl(meta.name, lang, {
+                        itemId: req.id > 0 ? req.id : undefined,
+                        englishName: itemMeta(data, req.id).name,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-w-0 flex-1 truncate text-xs text-zinc-300 hover:underline"
+                    >
+                      {meta.name}
+                    </a>
+                    <span className="shrink-0 font-mono text-[11px] text-zinc-500">
+                      ×{Math.ceil(req.count)}
                     </span>
                   </div>
                 );

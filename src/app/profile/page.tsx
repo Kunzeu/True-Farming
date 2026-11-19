@@ -25,6 +25,7 @@ import { useI18n } from '@/contexts/I18nContext';
 import PatreonSection from '@/components/auth/PatreonSection';
 import PatreonBadge from '@/components/PatreonBadge';
 import { validateGw2ApiKeyInBrowser } from '@/lib/gw2-client-validate';
+import { gw2KeyTag, invalidateGw2AccountData } from '@/lib/gw2-client-api';
 import AltAccountsManager from '@/components/account/AltAccountsManager';
 
 export default function ProfilePage() {
@@ -303,11 +304,12 @@ export default function ProfilePage() {
 
         if (response.ok) {
           try {
+            invalidateGw2AccountData(user.id);
             localStorage.setItem('gw2_api_key', cleanKey);
             if (result.accountName) {
               sessionStorage.setItem(
                 'gw2_account_info',
-                JSON.stringify({ name: result.accountName })
+                JSON.stringify({ name: result.accountName, keyTag: gw2KeyTag(cleanKey) })
               );
             }
           } catch { /* ignore */ }

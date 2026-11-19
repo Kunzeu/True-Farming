@@ -2544,7 +2544,7 @@
   "halloween.obtained.title": "Erhaltene Gegenstände",
   "halloween.obtained.waiting": "Warten auf Öffnungsdaten...",
   "halloween.obtained.sendIds": "Sende die IDs der erhaltenen Gegenstände, um die Statistiken zu aktualisieren",
-  "halloween.obtained.summaryDesc": "Vollständige Analyse der Gegenstände aus 280.000 geöffneten Kisten. Daten umfassen Mengen, Drop-Raten und Werte, die bei 85% des Verkaufspreises berechnet wurden.",
+  "halloween.obtained.summaryDesc": "Vollständige Analyse der Gegenstände aus {boxes} geöffneten Kisten. Daten umfassen Mengen, Drop-Raten und Werte, die bei 85% des Verkaufspreises berechnet wurden.",
   "halloween.obtained.proTip": "💡 Pro-Tipp: Preise werden automatisch alle 5 Minuten über die Guild Wars 2 API aktualisiert.",
   "halloween.table.value85": "Wert 85%",
   "halloween.table.perBox": "Pro Kiste",
@@ -2579,6 +2579,9 @@
   "riftEssenceCoffer.calculator.coffersNeeded": "Benötigte Truhen:",
   "riftEssenceCoffer.calculator.desiredAmalgamated": "Gewünschte Verschmolzene",
   "riftEssenceCoffer.calculator.coffersPerAmalgamated": "Truhen pro ",
+  "riftEssenceCoffer.calculator.loadFromWallet": "Aus Geldbörse laden",
+  "riftEssenceCoffer.calculator.inWallet": "In Geldbörse:",
+  "riftEssenceCoffer.calculator.noApiKey": "Verbinde deinen API-Schlüssel, um direkt aus deiner Geldbörse zu laden",
   "riftEssenceCoffer.creditData": "Datenquelle:",
   "riftEssenceCoffer.detailedContent": "Detaillierter Inhalt",
   "riftEssenceCoffer.detailedContentDescription": "Detaillierte Informationen über den Inhalt der",
@@ -2885,6 +2888,7 @@
   "legendary.subtitle": "Waffen, Rüstung, Rücken und Schmuck: vollständiger Herstellungsbaum mit Live-Preisen vom Handelsposten.",
   "legendary.searchPlaceholder": "Legendäre suchen…",
   "legendary.allGens": "Alle Gen",
+  "legendary.noGen": "Ohne Gen",
   "legendary.kind.all": "Alle",
   "legendary.kind.weapon": "Waffen",
   "legendary.kind.armor": "Rüstung",
@@ -2949,5 +2953,20 @@
   "legendary.sort.listedHint": "Aktuell im Handelsposten gelistet (API hat keine Wochenverkäufe)",
   "settings.gw2Api.switchAccount": "Konto Wechseln",
   "settings.gw2Api.manageAccounts": "Konten Verwalten",
-  "settings.gw2Api.noAltAccounts": "Noch keine alternativen Konten hinzugefügt."
+  "settings.gw2Api.noAltAccounts": "Noch keine alternativen Konten hinzugefügt.",
+  "priceCheck": {
+    "title": "GW2 Preis-Check",
+    "subtitle": "Überprüfen Sie die Handelsposten-Preise für beliebte Gegenstände",
+    "searchPlaceholder": "Gegenstände nach Namen suchen...",
+    "noResults": "Keine Gegenstände gefunden",
+    "buyPrice": "Kaufpreis",
+    "sellPrice": "Verkaufspreis",
+    "profit": "Gewinn (nach 15% Steuer)",
+    "profitMargin": "ROI",
+    "loading": "Suche nach Gegenständen...",
+    "taxWarning": "Beinhaltet 15% Handelsposten-Steuer"
+  },
+  "pageTitles": {
+    "priceCheck": "GW2 Preis-Check"
+  }
 }

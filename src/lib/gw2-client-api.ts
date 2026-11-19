@@ -17,6 +17,47 @@ const keyInflight = new Map<string, Promise<string | null>>();
 
 export function clearUserGw2ApiKeyCache(userId?: string) {
   if (!userId || keyCache?.userId === userId) keyCache = null;
+  if (!userId) keyInflight.clear();
+  else keyInflight.delete(userId);
+}
+
+/** Huella corta de la clave. No guarda el secreto en el nombre de la caché. */
+export function gw2KeyTag(apiKey: string): string {
+  let h = 0;
+  for (let i = 0; i < apiKey.length; i++) h = (Math.imul(31, h) + apiKey.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+const ACCOUNT_CACHE_PREFIXES = [
+  'gw2_wallet_',
+  'gw2_bank_',
+  'gw2_storage_',
+  'gw2_characters_',
+  'gw2_search_',
+  'gw2_ctx_',
+  'tf-gw2-inv-',
+];
+
+/** Borra datos de cuenta GW2 cacheados para este usuario (otra API = otra cuenta). */
+export function invalidateGw2AccountData(userId: string) {
+  clearUserGw2ApiKeyCache(userId);
+  try {
+    const drop: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.includes(userId)) continue;
+      if (ACCOUNT_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) drop.push(key);
+    }
+    for (const key of drop) localStorage.removeItem(key);
+    localStorage.removeItem('gw2_api_key');
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionStorage.removeItem('gw2_account_info');
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function fetchUserGw2ApiKey(userId: string): Promise<string | null> {
@@ -26,7 +67,7 @@ export async function fetchUserGw2ApiKey(userId: string): Promise<string | null>
   if (!inflight) {
     inflight = (async () => {
       try {
-        const res = await fetch(`/api/users/${userId}/api-key?user_id=${userId}`, { cache: 'no-store' });
+        const res = await fetch(`/api/users/${userId}/api-key?user_id=${userId}&_=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return null;
         const data = await res.json();
         const key = typeof data.apiKey === 'string' ? data.apiKey.trim() : '';
@@ -123,20 +164,21 @@ export async function fetchGw2ByIds<T extends { id: number }>(
   return [...cached, ...fetched];
 }
 
-export function readStoredGw2AccountName(): string | null {
+export function readStoredGw2AccountName(keyTag?: string): string | null {
   try {
     const raw = sessionStorage.getItem('gw2_account_info');
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { name?: string };
+    const parsed = JSON.parse(raw) as { name?: string; keyTag?: string };
+    if (keyTag && parsed.keyTag !== keyTag) return null;
     return typeof parsed?.name === 'string' ? parsed.name : null;
   } catch {
     return null;
   }
 }
 
-export function storeGw2AccountInfo(id: string, name: string) {
+export function storeGw2AccountInfo(id: string, name: string, keyTag?: string) {
   try {
-    sessionStorage.setItem('gw2_account_info', JSON.stringify({ id, name }));
+    sessionStorage.setItem('gw2_account_info', JSON.stringify({ id, name, keyTag }));
   } catch {
     /* ignore */
   }

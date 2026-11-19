@@ -12,6 +12,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import {
   fetchUserGw2ApiKey,
+  gw2KeyTag,
+  invalidateGw2AccountData,
   readStoredGw2AccountName,
   storeGw2AccountInfo,
 } from '@/lib/gw2-client-api';
@@ -73,11 +75,10 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
   }, [userId]);
 
   const [summary, setSummary] = useState<AccountSummary | null>(initial?.summary ?? null);
-  const [gw2AccountName, setGw2AccountName] = useState<string | null>(
-    initial?.gw2AccountName ?? readStoredGw2AccountName(),
-  );
-  const [apiKey, setApiKey] = useState<string | null>(initial?.apiKey ?? null);
-  const [loading, setLoading] = useState(!initial);
+  const [gw2AccountName, setGw2AccountName] = useState<string | null>(null);
+  // No reutilizar la clave cacheada: puede ser la API de la cuenta anterior.
+  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const mountedRef = useRef(true);
 
@@ -112,18 +113,13 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
       return;
     }
 
-    const hasCached = !!(memoryState?.userId === userId || readSessionGw2State(userId));
-    if (hasCached) {
-      setLoading(false);
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
+    setLoading(true);
 
     try {
+      const authKey = user?.gw2ApiKey?.trim() || '';
       const [summaryResp, key] = await Promise.all([
-        fetch(`/api/users/${userId}/summary`, { cache: 'no-store' }),
-        fetchUserGw2ApiKey(userId),
+        fetch(`/api/users/${userId}/summary?_=${Date.now()}`, { cache: 'no-store' }),
+        authKey.length >= 10 ? Promise.resolve(authKey) : fetchUserGw2ApiKey(userId),
       ]);
 
       if (!summaryResp.ok) {
@@ -141,7 +137,14 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
         apiKeyValid: data.apiKeyValid !== false,
       };
       const nextKey = nextSummary.hasApiKey ? key : null;
-      let nextName = readStoredGw2AccountName();
+      const keyTag = nextKey ? gw2KeyTag(nextKey) : '';
+      const cachedKey = memoryState?.userId === userId ? memoryState.state.apiKey : readSessionGw2State(userId)?.apiKey;
+      let nextName = nextKey ? readStoredGw2AccountName(keyTag) : null;
+      if (cachedKey && nextKey && cachedKey !== nextKey) {
+        memoryState = null;
+        invalidateGw2AccountData(userId);
+        nextName = null;
+      }
 
       if (!nextSummary.hasApiKey) {
         if (mountedRef.current) {
@@ -154,9 +157,9 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
         void fetchGw2AccountName(userId, nextKey).then((name) => {
           if (!mountedRef.current || !name) return;
           setGw2AccountName(name);
-          storeGw2AccountInfo(userId, name);
+          storeGw2AccountInfo(userId, name, keyTag);
           const current = memoryState?.state;
-          if (current && memoryState?.userId === userId) {
+          if (current && memoryState?.userId === userId && current.apiKey === nextKey) {
             writeSessionGw2State(userId, { ...current, gw2AccountName: name });
             memoryState = { userId, state: { ...current, gw2AccountName: name } };
           }
@@ -182,7 +185,7 @@ export function AccountGw2Provider({ children }: { children: React.ReactNode }) 
         setRefreshing(false);
       }
     }
-  }, [userId, applyState]);
+  }, [userId, user?.gw2ApiKey, applyState]);
 
   useEffect(() => {
     void refresh();

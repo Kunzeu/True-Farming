@@ -2737,7 +2737,7 @@
   "halloween.obtained.title": "Items Obtained",
   "halloween.obtained.waiting": "Waiting for opening data...",
   "halloween.obtained.sendIds": "Send the IDs of obtained items to update statistics",
-  "halloween.obtained.summaryDesc": "Complete analysis of items obtained from 280,000 opened boxes. Data includes quantities, drop rates and values calculated at 85% of the selling price.",
+  "halloween.obtained.summaryDesc": "Complete analysis of items obtained from {boxes} opened boxes. Data includes quantities, drop rates and values calculated at 85% of the selling price.",
   "halloween.obtained.proTip": "💡 Pro Tip: Prices are automatically updated every 5 minutes from the Guild Wars 2 API.",
   "halloween.table.value85": "Value 85%",
   "halloween.table.perBox": "Per Box",
@@ -2772,6 +2772,9 @@
   "riftEssenceCoffer.calculator.coffersNeeded": "Coffers needed:",
   "riftEssenceCoffer.calculator.desiredAmalgamated": "Desired Amalgamated",
   "riftEssenceCoffer.calculator.coffersPerAmalgamated": "coffers per ",
+  "riftEssenceCoffer.calculator.loadFromWallet": "Load from Wallet",
+  "riftEssenceCoffer.calculator.inWallet": "In wallet:",
+  "riftEssenceCoffer.calculator.noApiKey": "Connect your API key to load directly from your wallet",
   "riftEssenceCoffer.creditData": "Credit Data:",
   "riftEssenceCoffer.detailedContent": "Detailed Content",
   "riftEssenceCoffer.detailedContentDescription": "Detailed information about the content of",
@@ -3046,6 +3049,7 @@
   "legendary.subtitle": "Weapons, armor, backpacks and trinkets: full crafting tree with live Trading Post prices.",
   "legendary.searchPlaceholder": "Search legendary…",
   "legendary.allGens": "All gens",
+  "legendary.noGen": "No Gen",
   "legendary.kind.all": "All",
   "legendary.kind.weapon": "Weapons",
   "legendary.kind.armor": "Armor",
@@ -3110,5 +3114,20 @@
   "legendary.sort.listedHint": "Currently listed on the Trading Post (API has no weekly sales)",
   "settings.gw2Api.switchAccount": "Switch Account",
   "settings.gw2Api.manageAccounts": "Manage Accounts",
-  "settings.gw2Api.noAltAccounts": "No alternative accounts added yet."
+  "settings.gw2Api.noAltAccounts": "No alternative accounts added yet.",
+  "priceCheck": {
+    "title": "GW2 Price Check",
+    "subtitle": "Check Trading Post prices for popular items",
+    "searchPlaceholder": "Search items by name...",
+    "noResults": "No items found",
+    "buyPrice": "Buy Price",
+    "sellPrice": "Sell Price",
+    "profit": "Profit (after 15% tax)",
+    "profitMargin": "ROI",
+    "loading": "Searching items...",
+    "taxWarning": "Includes 15% Trading Post tax"
+  },
+  "pageTitles": {
+    "priceCheck": "GW2 Price Check"
+  }
 }

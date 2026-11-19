@@ -34,9 +34,9 @@ type Currency = { id: number; name: string; description: string; order: number; 
 export async function fetchWalletFromBrowser(
   userId: string,
   lang: string,
-  currencyIds: number[],
+  currencyIds?: number[],
   apiKey?: string | null,
-) {
+): Promise<{ wallet: WalletItem[]; currencies: Currency[] } | null> {
   const key = await resolveApiKey(userId, apiKey);
   if (!key) return null;
 
@@ -46,14 +46,15 @@ export async function fetchWalletFromBrowser(
   }
 
   const wallet: WalletItem[] = await walletRes.json();
-  const filtered = wallet.filter((item) => currencyIds.includes(item.id));
+  const ids = currencyIds?.length ? currencyIds : wallet.map((item) => item.id);
+  const filtered = currencyIds?.length ? wallet.filter((item) => currencyIds.includes(item.id)) : wallet;
   const [currencies, enCurrencies] = await Promise.all([
-    fetchGw2ByIds<Omit<Currency, 'wikiName'>>('currencies', currencyIds, `&lang=${lang}`),
+    fetchGw2ByIds<Omit<Currency, 'wikiName'>>('currencies', ids, `&lang=${lang}`),
     lang === 'en'
       ? Promise.resolve(null)
-      : fetchGw2ByIds<Omit<Currency, 'wikiName'>>('currencies', currencyIds, '&lang=en'),
+      : fetchGw2ByIds<Omit<Currency, 'wikiName'>>('currencies', ids, '&lang=en'),
   ]);
-  const enNames = new Map((enCurrencies ?? currencies).map((c) => [c.id, c.name]));
+  const enNames = new Map<number, string>((enCurrencies ?? currencies).map((c) => [c.id, c.name]));
   return {
     wallet: filtered,
     currencies: currencies.map((c) => ({ ...c, wikiName: enNames.get(c.id) ?? c.name })),
@@ -243,8 +244,21 @@ export async function fetchCharactersFromBrowser(userId: string, apiKey?: string
   const characters = (
     await Promise.all(
       names.map(async (name) => {
-        const res = await gw2AuthedGet(`/characters/${encodeURIComponent(name)}`, key);
-        return res.ok ? res.json() : null;
+        const [charRes, tabsRes] = await Promise.all([
+          gw2AuthedGet(`/characters/${encodeURIComponent(name)}?v=latest`, key),
+          gw2AuthedGet(`/characters/${encodeURIComponent(name)}/equipmenttabs?v=latest`, key),
+        ]);
+        
+        if (!charRes.ok) return null;
+        
+        const charData = await charRes.json();
+        if (tabsRes.ok) {
+          const tabsData = await tabsRes.json();
+          // Override the potentially truncated equipment_tabs with the direct endpoint data
+          charData.equipment_tabs = tabsData;
+        }
+        
+        return charData;
       }),
     )
   ).filter(Boolean);
@@ -283,7 +297,7 @@ async function resolveSearchSlots(slots: SearchSlot[], lang: string): Promise<Se
   );
   const itemMap = new Map(items.map((item) => [item.id, item]));
   return slots
-    .map((slot) => {
+    .map((slot): SearchIndexRow | null => {
       const item = itemMap.get(slot.id);
       if (!item?.name) return null;
       return {
@@ -312,22 +326,32 @@ export async function fetchAccountSearchIndex(
 
   const slots: SearchSlot[] = [];
 
-  const [bankRes, matsRes, sharedRes, namesRes] = await Promise.allSettled([
+  const [bankRes, matsRes, sharedRes, charsRes] = await Promise.allSettled([
     gw2AuthedGet('/account/bank', key),
     gw2AuthedGet('/account/materials', key),
     gw2AuthedGet('/account/inventory', key),
-    gw2AuthedGet('/characters', key),
+    fetchCharactersFromBrowser(userId, key),
   ]);
 
-  const readJson = async <T>(result: PromiseSettledResult<Response>): Promise<T | null> => {
-    if (result.status !== 'fulfilled' || !result.value.ok) return null;
-    return result.value.json().catch(() => null);
+  const readJson = async <T>(result: PromiseSettledResult<Response | any>): Promise<T | null> => {
+    if (result.status !== 'fulfilled') return null;
+    if (result.value && typeof result.value.ok === 'boolean') {
+      if (!result.value.ok) return null;
+      return result.value.json().catch(() => null);
+    }
+    return result.value as T;
   };
 
-  const bank = await readJson<Array<{ id: number; count: number } | null>>(bankRes);
+  const bank = await readJson<Array<{ id: number; count: number; infusions?: number[]; upgrades?: number[] } | null>>(bankRes);
   bank?.forEach((item, index) => {
     if (item?.id) {
       slots.push({ id: item.id, count: item.count, location: `search.bankSlot ${index + 1}`, category: 'bank', slot: index + 1 });
+      item.infusions?.forEach(inf => {
+        slots.push({ id: inf, count: 1, location: `search.bankSlot ${index + 1} (Infusión)`, category: 'bank', slot: index + 1 });
+      });
+      item.upgrades?.forEach(upg => {
+        slots.push({ id: upg, count: 1, location: `search.bankSlot ${index + 1} (Mejora)`, category: 'bank', slot: index + 1 });
+      });
     }
   });
 
@@ -338,30 +362,84 @@ export async function fetchAccountSearchIndex(
     }
   });
 
-  const shared = await readJson<Array<{ id: number; count: number } | null>>(sharedRes);
+  const shared = await readJson<Array<{ id: number; count: number; infusions?: number[]; upgrades?: number[] } | null>>(sharedRes);
   shared?.forEach((item, index) => {
     if (item?.id) {
       slots.push({ id: item.id, count: item.count, location: 'Shared inventory', category: 'shared', slot: index + 1 });
+      item.infusions?.forEach(inf => {
+        slots.push({ id: inf, count: 1, location: 'Shared inventory (Infusión)', category: 'shared', slot: index + 1 });
+      });
+      item.upgrades?.forEach(upg => {
+        slots.push({ id: upg, count: 1, location: 'Shared inventory (Mejora)', category: 'shared', slot: index + 1 });
+      });
     }
   });
 
-  const names = await readJson<string[]>(namesRes);
-  const inventoriesP =
-    Array.isArray(names) && names.length
-      ? Promise.all(
-          names.map(async (name) => {
-            const res = await gw2AuthedGet(`/characters/${encodeURIComponent(name)}/inventory`, key);
-            if (!res.ok) return { name, bags: [] as Array<{ inventory?: Array<{ id: number; count: number } | null> } | null> };
-            const data = await res.json().catch(() => null);
-            return { name, bags: data?.bags || [] };
-          }),
-        )
-      : Promise.resolve([]);
+  const characters = charsRes.status === 'fulfilled' ? charsRes.value : [];
+  for (const char of characters || []) {
+    const name = char.name;
+    
+    const physicalSlots = new Set<string>();
+    if (char.equipment) {
+      char.equipment.forEach((item: any) => {
+        if (!item?.id) return;
+        const physKey = `${item.id}_${item.slot || 'noslot'}`;
+        physicalSlots.add(physKey);
 
-  const inventories = await inventoriesP;
-  for (const { name, bags } of inventories) {
-    bags.forEach((bag, bagIndex) => {
-      bag?.inventory?.forEach((item, slotIndex) => {
+        slots.push({
+          id: item.id,
+          count: 1,
+          location: `${name} - ${item.slot || 'Equipped'}`,
+          category: 'character',
+          character: name,
+        });
+
+        item.infusions?.forEach((inf: number) => {
+          slots.push({ id: inf, count: 1, location: `${name} - ${item.slot || 'Equipped'} (Infusión)`, category: 'character', character: name });
+        });
+        item.upgrades?.forEach((upg: number) => {
+          slots.push({ id: upg, count: 1, location: `${name} - ${item.slot || 'Equipped'} (Mejora)`, category: 'character', character: name });
+        });
+      });
+    }
+
+    if (char.equipment_tabs && Array.isArray(char.equipment_tabs)) {
+      char.equipment_tabs.forEach((tab: any) => {
+        const tabLabel = tab.name ? `Tab ${tab.tab} (${tab.name})` : `Tab ${tab.tab}`;
+        
+        tab.equipment?.forEach((item: { id: number; slot: string; infusions?: number[]; upgrades?: number[] }) => {
+          if (!item?.id) return;
+          
+          const physKey = `${item.id}_${item.slot}`;
+          const isPhysicallyCounted = physicalSlots.has(physKey);
+          
+          if (!isPhysicallyCounted) {
+            slots.push({
+              id: item.id,
+              count: 1,
+              location: `${name} - ${tabLabel} - ${item.slot}`,
+              category: 'character',
+              character: name,
+            });
+          }
+
+          if (item.infusions && item.infusions.length > 0) {
+            item.infusions.forEach(inf => {
+              slots.push({ id: inf, count: 1, location: `${name} - ${tabLabel} - ${item.slot} (Infusión)`, category: 'character', character: name });
+            });
+          }
+          
+          if (item.upgrades && item.upgrades.length > 0) {
+            item.upgrades.forEach(upg => {
+              slots.push({ id: upg, count: 1, location: `${name} - ${tabLabel} - ${item.slot} (Mejora)`, category: 'character', character: name });
+            });
+          }
+        });
+      });
+    }
+
+    char.bags?.forEach((bag: any, bagIndex: number) => {
+      bag?.inventory?.forEach((item: { id: number; count: number; infusions?: number[]; upgrades?: number[] } | null, slotIndex: number) => {
         if (item?.id) {
           slots.push({
             id: item.id,
@@ -371,6 +449,28 @@ export async function fetchAccountSearchIndex(
             character: name,
             bag: bagIndex + 1,
             slot: slotIndex + 1,
+          });
+          item.infusions?.forEach(inf => {
+            slots.push({
+              id: inf,
+              count: 1,
+              location: `${name} - search.characterBag ${bagIndex + 1} (Infusión)`,
+              category: 'character',
+              character: name,
+              bag: bagIndex + 1,
+              slot: slotIndex + 1,
+            });
+          });
+          item.upgrades?.forEach(upg => {
+            slots.push({
+              id: upg,
+              count: 1,
+              location: `${name} - search.characterBag ${bagIndex + 1} (Mejora)`,
+              category: 'character',
+              character: name,
+              bag: bagIndex + 1,
+              slot: slotIndex + 1,
+            });
           });
         }
       });
@@ -491,6 +591,7 @@ export type EnrichedCharacter = {
   level: number;
   race: string;
   specialization?: string;
+  specializationIcon?: string;
   world: number;
   worldName?: string;
   inventory?: {
@@ -545,8 +646,29 @@ export async function fetchCharactersEnrichedFromBrowser(
   const worldNames = await fetchWorldNames(worldIds, lang);
   const enriched = await enrichCharactersWithItems(charactersWithInventory, lang);
 
-  return enriched.map((char) => ({
-    ...char,
-    worldName: char.world != null ? worldNames.get(char.world) : undefined,
-  }));
+  const specIds = [
+    ...new Set(
+      (characters as any[])
+        .map((c) => c.specializations?.pve?.[2]?.id)
+        .filter((id): id is number => typeof id === 'number' && id > 0),
+    ),
+  ];
+  
+  const specs = specIds.length > 0 
+    ? await fetchGw2ByIds<{ id: number; name: string; icon?: string; elite?: boolean }>('specializations', specIds, `&lang=${lang}`) 
+    : [];
+  const specMap = new Map(specs.map((s) => [s.id, s]));
+
+  return enriched.map((char) => {
+    const rawChar = (characters as any[]).find((c) => c.name === char.name);
+    const specId = rawChar?.specializations?.pve?.[2]?.id;
+    const specDetails = specId ? specMap.get(specId) : undefined;
+    
+    return {
+      ...char,
+      worldName: char.world != null ? worldNames.get(char.world) : undefined,
+      specialization: specDetails?.name,
+      specializationIcon: specDetails?.icon,
+    };
+  });
 }

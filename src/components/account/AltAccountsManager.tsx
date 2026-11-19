@@ -6,6 +6,7 @@ import { Key, CheckCircle, AlertCircle, Trash2, ExternalLink, Plus, Save } from 
 import { useI18n } from '@/contexts/I18nContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { validateGw2ApiKeyInBrowser } from '@/lib/gw2-client-validate';
+import { invalidateGw2AccountData } from '@/lib/gw2-client-api';
 
 export default function AltAccountsManager() {
   const { user, updateUser } = useAuth();
@@ -125,7 +126,17 @@ export default function AltAccountsManager() {
       }
     } catch (error) {
       console.error('Error adding account:', error);
-      setMessage({ text: t('profile.apiKey.errorValidate', 'Error validating API key'), type: 'error' });
+      
+      let errorMsg = t('profile.apiKey.errorValidate', 'Error validating API key');
+      if (error instanceof Error && error.message) {
+        if (error.message.includes('already linked')) {
+          errorMsg = t('profile.apiKey.alreadyLinked', 'This API key is already linked to another account on True Farming.');
+        } else if (error.message.includes('too long')) {
+          errorMsg = t('profile.apiKey.tooLong', 'API key format is invalid or too long.');
+        }
+      }
+      
+      setMessage({ text: errorMsg, type: 'error' });
     } finally {
       setIsApiKeyLoading(false);
     }
@@ -138,6 +149,7 @@ export default function AltAccountsManager() {
     if (idToRemove === 'legacy-main-key') {
       try {
         await updateUser({ gw2ApiKey: '' });
+        invalidateGw2AccountData(user.id);
         setMessage({ text: t('profile.apiKey.removed', 'Account removed successfully.'), type: 'success' });
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('tf-auth-change'));
@@ -170,6 +182,7 @@ export default function AltAccountsManager() {
           apiKeys: newApiKeys
         }
       });
+      if (accountToRemove.key === currentKey) invalidateGw2AccountData(user.id);
       setMessage({ text: t('profile.apiKey.removed', 'Account removed successfully.'), type: 'success' });
       
       if (typeof window !== 'undefined') {
@@ -188,6 +201,7 @@ export default function AltAccountsManager() {
     if (!user || key === currentKey) return;
     try {
       await updateUser({ gw2ApiKey: key });
+      invalidateGw2AccountData(user.id);
       if (typeof window !== 'undefined') {
         window.location.reload();
       }
