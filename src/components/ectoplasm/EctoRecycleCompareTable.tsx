@@ -91,17 +91,63 @@ export default function EctoRecycleCompareTable({
   const compare: EctoRecycleCompare | null = computeEctoRecycleCompare(ectoSell, dustSell);
   if (!compare) return null;
 
+  const rows = [
+    {
+      key: 'noRecycle',
+      label: t('ectoplasm.recycle.noRecycle', 'Do not recycle'),
+      price90: compare.noRecycle.price90,
+      profit: compare.noRecycle.profit,
+      good: !compare.worthRecycling,
+    },
+    {
+      key: 'recycle',
+      label: t('ectoplasm.recycle.recycle', 'Recycle'),
+      price90: compare.recycle.price90,
+      profit: compare.recycle.profit,
+      good: compare.worthRecycling,
+    },
+  ];
+
+  const profitClass = (good: boolean) =>
+    `rounded px-2 py-1 font-mono text-sm font-semibold ${
+      good ? 'bg-emerald-600/80 text-white' : 'bg-rose-600/80 text-white'
+    }`;
+
   const table = (
     <div
       className={`overflow-hidden rounded-xl border border-slate-600/50 bg-slate-800/50 backdrop-blur-sm ${className}`}
     >
-      <div className="bg-sky-700/90 px-4 py-2.5 text-center text-sm font-semibold text-white sm:text-base">
+      <div className="bg-sky-700/90 px-3 py-2.5 text-center text-sm font-semibold leading-snug text-white sm:px-4 sm:text-base">
         {t(
           'ectoplasm.recycle.question',
           'Is it worth recycling ectos and selling dust + luck?'
         )}
       </div>
-      <div className="overflow-x-auto">
+
+      <div className="divide-y divide-slate-700/40 md:hidden">
+        {rows.map((row) => (
+          <div key={row.key} className="space-y-2 px-3 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              {ectoIcon && (
+                <Image src={ectoIcon} alt="" width={24} height={24} className="shrink-0 rounded" />
+              )}
+              <span className="rounded bg-amber-500/20 px-2 py-0.5 text-sm font-semibold text-amber-200">
+                {row.label}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-zinc-400">{t('ectoplasm.recycle.col.price90', 'Price 90%')}</span>
+              <span className="font-mono text-amber-100">{formatGW2Currency(row.price90)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-zinc-400">{t('ectoplasm.recycle.col.profit', 'Profit?')}</span>
+              <span className={profitClass(row.good)}>{formatGW2Currency(row.profit)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-slate-600/50 bg-slate-900/50 text-xs font-bold uppercase tracking-wider text-zinc-400">
@@ -111,54 +157,29 @@ export default function EctoRecycleCompareTable({
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-slate-700/40">
-              <td className="px-4 py-3">
-                <div className="flex items-center gap-2">
-                  {ectoIcon && (
-                    <Image src={ectoIcon} alt="" width={24} height={24} className="rounded" />
-                  )}
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-sm font-semibold text-amber-200">
-                    {t('ectoplasm.recycle.noRecycle', 'Do not recycle')}
-                  </span>
-                </div>
-              </td>
-              <td className="px-4 py-3 text-right font-mono text-sm text-amber-100">
-                {formatGW2Currency(compare.noRecycle.price90)}
-              </td>
-              <td className="px-4 py-3 text-right">
-                <span
-                  className={`inline-block rounded px-2 py-1 font-mono text-sm font-semibold ${
-                    compare.worthRecycling ? 'bg-rose-600/80 text-white' : 'bg-emerald-600/80 text-white'
-                  }`}
-                >
-                  {formatGW2Currency(compare.noRecycle.profit)}
-                </span>
-              </td>
-            </tr>
-            <tr>
-              <td className="px-4 py-3">
-                <div className="flex items-center gap-2">
-                  {ectoIcon && (
-                    <Image src={ectoIcon} alt="" width={24} height={24} className="rounded" />
-                  )}                  
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-sm font-semibold text-amber-200">
-                    {t('ectoplasm.recycle.recycle', 'Recycle')}
-                  </span>
-                </div>
-              </td>
-              <td className="px-4 py-3 text-right font-mono text-sm text-amber-100">
-                {formatGW2Currency(compare.recycle.price90)}
-              </td>
-              <td className="px-4 py-3 text-right">
-                <span
-                  className={`inline-block rounded px-2 py-1 font-mono text-sm font-semibold ${
-                    compare.worthRecycling ? 'bg-emerald-600/80 text-white' : 'bg-rose-600/80 text-white'
-                  }`}
-                >
-                  {formatGW2Currency(compare.recycle.profit)}
-                </span>
-              </td>
-            </tr>
+            {rows.map((row, i) => (
+              <tr
+                key={row.key}
+                className={i === 0 ? 'border-b border-slate-700/40' : undefined}
+              >
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    {ectoIcon && (
+                      <Image src={ectoIcon} alt="" width={24} height={24} className="rounded" />
+                    )}
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-sm font-semibold text-amber-200">
+                      {row.label}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-right font-mono text-sm text-amber-100">
+                  {formatGW2Currency(row.price90)}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <span className={profitClass(row.good)}>{formatGW2Currency(row.profit)}</span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
