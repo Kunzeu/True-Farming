@@ -4,6 +4,8 @@ export const GW2_CACHE_TTL = {
   items: 15 * 60 * 1000,
   prices: 5 * 60 * 1000,
   currencies: 60 * 60 * 1000,
+  achievements: 24 * 60 * 60 * 1000,
+  titles: 24 * 60 * 60 * 1000,
   materials: 24 * 60 * 60 * 1000,
   accountPage: 3 * 60 * 1000,
 } as const;

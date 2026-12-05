@@ -6,16 +6,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { getItems, getUnlockedMiniatures } from '@/lib/gw2-api';
-import { fetchUserGw2ApiKey, gw2AuthedGet, gw2PublicGet } from '@/lib/gw2-client-api';
+import { fetchUserGw2ApiKey, fetchGw2ByIds, gw2AuthedGet } from '@/lib/gw2-client-api';
+import { calculateAchievementPoints } from '@/lib/gw2-achievement-points';
 
 type ProgressSource =
   | { type: 'achievement'; id: number; target?: number; completionVerified?: boolean }
+  | { type: 'achievementPoints'; target: number }
   | { type: 'miniatures'; target: number }
   | { type: 'legendaryWeapons'; target: number };
 
 type Objective = {
   titleKey: string;
   fallbackTitle: string;
+  nameSource?: { type: 'achievement' | 'title'; id: number };
   descriptionKey: string;
   fallbackDescription: string;
   href: string;
@@ -25,6 +28,9 @@ type Objective = {
 type ProgressValue = { current: number; max: number; done: boolean };
 type AccountProgress = {
   achievements: Record<number, ProgressValue>;
+  achievementNames: Record<number, string>;
+  achievementPoints: number | null;
+  titleNames: Record<number, string>;
   miniatures: number | null;
   legendaryWeapons: number | null;
 };
@@ -33,20 +39,16 @@ type AccountAchievement = {
   current?: number;
   max?: number;
   done: boolean;
+  repeated?: number;
   unlocked?: boolean;
 };
-type AchievementDefinition = { id: number; tiers: { count: number }[] };
+type AchievementDefinition = { id: number; name?: string; flags: string[]; tiers: { count: number; points: number }[]; point_cap?: number };
+type TitleDefinition = { id: number; name: string };
 type LegendaryArmoryEntry = { id: number; count: number };
 type ProgressStatus = 'loading' | 'signIn' | 'noApiKey' | 'ready' | 'partial' | 'error';
 
 async function getAccountJson<T>(path: string, apiKey: string): Promise<T> {
   const response = await gw2AuthedGet(path, apiKey);
-  if (!response.ok) throw new Error(`GW2 ${path}: ${response.status}`);
-  return response.json() as Promise<T>;
-}
-
-async function getPublicJson<T>(path: string): Promise<T> {
-  const response = await gw2PublicGet(path);
   if (!response.ok) throw new Error(`GW2 ${path}: ${response.status}`);
   return response.json() as Promise<T>;
 }
@@ -73,23 +75,27 @@ function getObjectiveProgress(objective: Objective, data: AccountProgress): Prog
       done: source.completionVerified === false ? false : current >= source.target,
     };
   }
+  if (source.type === 'achievementPoints') {
+    const current = data.achievementPoints;
+    return current === null ? null : { current: Math.min(current, source.target), max: source.target, done: current >= source.target };
+  }
   const current = source.type === 'miniatures' ? data.miniatures : data.legendaryWeapons;
   return current === null ? null : { current, max: source.target, done: current >= source.target };
 };
 
 const pveObjectives: Objective[] = [
-  { titleKey: 'hallMonuments.masterHeroics', fallbackTitle: 'Hero: Master of Heroics', descriptionKey: 'hallMonuments.level80', fallbackDescription: 'Reach level 80 with one character.', href: 'https://wiki.guildwars2.com/wiki/Hero_(achievements)#achievement690', progress: { type: 'achievement', id: 690 } },
-  { titleKey: 'hallMonuments.beenThereDoneThat', fallbackTitle: 'Hero: Been There, Done That', descriptionKey: 'hallMonuments.mapCompletion', fallbackDescription: 'Complete all map locations in Tyria.', href: 'https://wiki.guildwars2.com/wiki/Hero_(achievements)#achievement137', progress: { type: 'achievement', id: 137 } },
-  { titleKey: 'hallMonuments.respectedAchiever', fallbackTitle: 'Respected Achiever', descriptionKey: 'hallMonuments.achievementPoints5000', fallbackDescription: 'Earn at least 5,000 achievement points.', href: 'https://wiki.guildwars2.com/wiki/Respected_Achiever' },
+  { titleKey: 'hallMonuments.masterHeroics', fallbackTitle: 'Master of Heroics', nameSource: { type: 'achievement', id: 690 }, descriptionKey: 'hallMonuments.level80', fallbackDescription: 'Reach level 80 with one character.', href: 'https://wiki.guildwars2.com/wiki/Hero_(achievements)#achievement690', progress: { type: 'achievement', id: 690 } },
+  { titleKey: 'hallMonuments.beenThereDoneThat', fallbackTitle: 'Been There, Done That', nameSource: { type: 'achievement', id: 137 }, descriptionKey: 'hallMonuments.mapCompletion', fallbackDescription: 'Complete all map locations in Tyria.', href: 'https://wiki.guildwars2.com/wiki/Hero_(achievements)#achievement137', progress: { type: 'achievement', id: 137 } },
+  { titleKey: 'hallMonuments.respectedAchiever', fallbackTitle: 'Respected Achiever', nameSource: { type: 'title', id: 162 }, descriptionKey: 'hallMonuments.achievementPoints5000', fallbackDescription: 'Earn at least 5,000 achievement points.', href: 'https://wiki.guildwars2.com/wiki/Respected_Achiever', progress: { type: 'achievementPoints', target: 5000 } },
   { titleKey: 'hallMonuments.legendaryOwner', fallbackTitle: 'Legendary Weapon Owner', descriptionKey: 'hallMonuments.oneLegendary', fallbackDescription: 'Bind one unique legendary weapon.', href: 'https://wiki.guildwars2.com/wiki/Legendary_weapon', progress: { type: 'legendaryWeapons', target: 1 } },
   { titleKey: 'hallMonuments.legendaryTripleThreat', fallbackTitle: 'Legendary Weapon Triple Threat', descriptionKey: 'hallMonuments.threeLegendaries', fallbackDescription: 'Bind three unique legendary weapons.', href: 'https://wiki.guildwars2.com/wiki/Legendary_weapon', progress: { type: 'legendaryWeapons', target: 3 } },
-  { titleKey: 'hallMonuments.acclaimedAchiever', fallbackTitle: 'Acclaimed Achiever', descriptionKey: 'hallMonuments.achievementPoints10000', fallbackDescription: 'Earn at least 10,000 achievement points.', href: 'https://wiki.guildwars2.com/wiki/Acclaimed_Achiever' },
+  { titleKey: 'hallMonuments.acclaimedAchiever', fallbackTitle: 'Acclaimed Achiever', nameSource: { type: 'title', id: 163 }, descriptionKey: 'hallMonuments.achievementPoints10000', fallbackDescription: 'Earn at least 10,000 achievement points.', href: 'https://wiki.guildwars2.com/wiki/Acclaimed_Achiever', progress: { type: 'achievementPoints', target: 10000 } },
   { titleKey: 'hallMonuments.vistasDiscovered', fallbackTitle: 'Map Completion: Vistas Discovered', descriptionKey: 'hallMonuments.vistas', fallbackDescription: 'Have a character view 100 vistas.', href: 'https://wiki.guildwars2.com/wiki/Vista' },
   { titleKey: 'hallMonuments.miniatureAficionado', fallbackTitle: 'Miniature Aficionado', descriptionKey: 'hallMonuments.miniatures', fallbackDescription: 'Unlock 400 unique miniatures in your wardrobe.', href: 'https://wiki.guildwars2.com/wiki/Miniature', progress: { type: 'miniatures', target: 400 } },
 ];
 
 const wvwObjectives: Objective[] = [
-  { titleKey: 'hallMonuments.yakslapperTitle', fallbackTitle: 'Yakslapper: Tier 3', descriptionKey: 'hallMonuments.yakslapper', fallbackDescription: 'Destroy 600 enemy supply caravans (lifetime) to complete tier 3 of Yakslapper, then visit the Record Keeper at the Eye of the North.', href: 'https://wiki.guildwars2.com/wiki/World_vs._World_(achievements)#achievement288', progress: { type: 'achievement', id: 288, target: 600, completionVerified: false } },
+  { titleKey: 'hallMonuments.yakslapperTitle', fallbackTitle: 'Yakslapper', nameSource: { type: 'achievement', id: 288 }, descriptionKey: 'hallMonuments.yakslapper', fallbackDescription: 'Destroy 600 enemy supply caravans (lifetime) to complete tier 3 of Yakslapper, then visit the Record Keeper at the Eye of the North.', href: 'https://wiki.guildwars2.com/wiki/World_vs._World_(achievements)#achievement288', progress: { type: 'achievement', id: 288, target: 600, completionVerified: false } },
 ];
 
 const objectiveCategories = [
@@ -130,7 +136,6 @@ export default function HallOfMonumentsPage() {
 
         const results = await Promise.allSettled([
           getAccountJson<AccountAchievement[]>('/account/achievements', apiKey),
-          getPublicJson<AchievementDefinition[]>('/achievements?ids=690,137,288'),
           getUnlockedMiniatures(apiKey),
           getAccountJson<LegendaryArmoryEntry[]>('/account/legendaryarmory', apiKey),
         ]);
@@ -144,17 +149,33 @@ export default function HallOfMonumentsPage() {
           }
         }
 
-        const [achievementsResult, definitionsResult, miniaturesResult, armoryResult] = results;
+        const [achievementsResult, miniaturesResult, armoryResult] = results;
         const achievementData = achievementsResult.status === 'fulfilled' ? achievementsResult.value : null;
-        const definitionData = definitionsResult.status === 'fulfilled' ? definitionsResult.value : null;
         const achievements = Array.isArray(achievementData) ? achievementData : null;
-        const definitions = Array.isArray(definitionData) ? definitionData : null;
         if (achievementsResult.status === 'fulfilled' && !achievements) {
           console.error('Unexpected GW2 account achievements response:', achievementData);
           hasErrors = true;
         }
-        if (definitionsResult.status === 'fulfilled' && !definitions) {
-          console.error('Unexpected GW2 achievements response:', definitionData);
+        let definitions: AchievementDefinition[] | null = null;
+        let titleDefinitions: TitleDefinition[] = [];
+        try {
+          titleDefinitions = await fetchGw2ByIds<TitleDefinition>('titles', [162, 163], `&lang=${lang}`);
+        } catch (error) {
+          console.error('Error fetching localized GW2 title names:', error);
+        }
+        const achievementIds = [...new Set([
+          ...(achievements ?? [])
+            .filter((achievement) => achievement.unlocked !== false
+              && (achievement.done || (achievement.current ?? 0) > 0 || (achievement.repeated ?? 0) > 0))
+            .map((achievement) => achievement.id),
+          690,
+          137,
+          288,
+        ])];
+        try {
+          definitions = await fetchGw2ByIds<AchievementDefinition>('achievements', achievementIds, `&lang=${lang}`);
+        } catch (error) {
+          console.error('Error fetching GW2 achievement definitions:', error);
           hasErrors = true;
         }
         const achievementMap = new Map((achievements ?? [])
@@ -167,6 +188,14 @@ export default function HallOfMonumentsPage() {
           definition.tiers[definition.tiers.length - 1]?.count,
           ]));
         const achievementProgress: AccountProgress['achievements'] = {};
+        const achievementPointsResult = achievements && definitions
+          ? calculateAchievementPoints(achievements, definitions)
+          : null;
+        const achievementPoints = achievementPointsResult?.points ?? null;
+        if (!achievementPointsResult?.complete) {
+          console.error('GW2 achievement-point total is partial because some achievement data is unavailable.');
+          hasErrors = true;
+        }
 
         if (achievements) {
           for (const id of [690, 137, 288]) {
@@ -216,6 +245,11 @@ export default function HallOfMonumentsPage() {
         if (!active) return;
         setAccountProgress({
           achievements: achievementProgress,
+          achievementNames: Object.fromEntries((definitions ?? [])
+            .filter((definition): definition is AchievementDefinition & { name: string } => typeof definition.name === 'string')
+            .map((definition) => [definition.id, definition.name])),
+          achievementPoints,
+          titleNames: Object.fromEntries(titleDefinitions.map((title) => [title.id, title.name])),
           miniatures,
           legendaryWeapons,
         });
@@ -228,7 +262,7 @@ export default function HallOfMonumentsPage() {
 
     void loadProgress();
     return () => { active = false; };
-  }, [authLoading, user?.id]);
+  }, [authLoading, lang, user?.id]);
 
   const progressMessage = {
     loading: t('hallMonuments.loadingProgress', 'Loading account progress...'),
@@ -331,6 +365,11 @@ export default function HallOfMonumentsPage() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       {category.objectives.map((objective) => {
                         const progress = accountProgress && getObjectiveProgress(objective, accountProgress);
+                        const nameSource = objective.nameSource;
+                        const apiName = nameSource && (nameSource.type === 'achievement'
+                          ? accountProgress?.achievementNames[nameSource.id]
+                          : accountProgress?.titleNames[nameSource.id]);
+                        const objectiveTitle = apiName ?? t(objective.titleKey, objective.fallbackTitle);
                         return (
                           <article key={objective.titleKey} className="group rounded-xl border border-white/[0.07] bg-slate-800/60 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300/30 hover:bg-slate-800 hover:shadow-lg hover:shadow-black/10">
                             <a
@@ -339,7 +378,7 @@ export default function HallOfMonumentsPage() {
                               rel="noreferrer"
                               className="flex items-start justify-between gap-3 font-semibold leading-5 text-slate-100 transition-colors group-hover:text-indigo-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                             >
-                              {t(objective.titleKey, objective.fallbackTitle)}
+                              {objectiveTitle}
                               <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-hover:text-indigo-300" aria-hidden="true" />
                             </a>
                             <p className="mt-2 text-sm leading-5 text-slate-400">
