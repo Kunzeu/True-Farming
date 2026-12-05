@@ -8,6 +8,7 @@ import {
   Package,
   ShoppingCart,
   Star,
+  Trophy,
 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { NavItem } from './types';
@@ -62,6 +63,12 @@ export function useNavigationItems() {
         icon: 'legendary-crafting',
         isImage: true,
         keywords: ['legendary', 'legendaria', 'legendario', 'leggy', 'crafting', 'precursor'],
+      },
+      {
+        href: '/hall-of-monuments',
+        label: t('hallMonuments.title', 'Hall of Monuments'),
+        icon: Trophy,
+        keywords: ['hall of monuments', 'monumentos', 'achievements', 'logros'],
       },
       {
         href: '/gift-of-mastery',
