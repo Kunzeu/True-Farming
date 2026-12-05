@@ -14,6 +14,7 @@ import type { GW2Miniature } from '@/lib/gw2-api';
 import type { GW2Price } from '@/types/gw2';
 
 type SortOrder = 'name' | 'buyAsc' | 'buyDesc' | 'sellAsc' | 'sellDesc';
+type CollectionFilter = 'all' | 'locked';
 
 export default function MiniaturesPage() {
   const { t, lang } = useI18n();
@@ -23,6 +24,7 @@ export default function MiniaturesPage() {
   const [items, setItems] = useState<GW2Miniature[]>([]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortOrder>('buyAsc');
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all');
   const [prices, setPrices] = useState<GW2Price[]>([]);
   const [ownedState, setOwnedState] = useState<{ userId: string; apiKey: string; ids: Set<number> } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,6 +116,7 @@ export default function MiniaturesPage() {
     };
     return items
       .filter((mini) => mini.name.toLocaleLowerCase(lang).includes(text))
+      .filter((mini) => collectionFilter === 'all' || (owned && !owned.has(mini.id)))
       .sort((a, b) => {
         if (sort !== 'name') {
           const aPrice = value(a);
@@ -126,7 +129,7 @@ export default function MiniaturesPage() {
         }
         return a.name.localeCompare(b.name, lang);
       });
-  }, [items, query, sort, pricesById, lang]);
+  }, [items, query, sort, pricesById, lang, collectionFilter, owned]);
 
   const { count: ownedCount, percent: percentage } = getMiniatureProgress(items, owned ?? new Set());
 
@@ -179,6 +182,16 @@ export default function MiniaturesPage() {
               className="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 pl-12 pr-4 text-white placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
+          <select
+            value={collectionFilter}
+            onChange={(event) => setCollectionFilter(event.target.value as CollectionFilter)}
+            aria-label={t('miniatures.filter', 'Filter by')}
+            disabled={!owned}
+            className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white disabled:opacity-50"
+          >
+            <option value="all">{t('miniatures.filterAll', 'All miniatures')}</option>
+            <option value="locked">{t('miniatures.filterLocked', 'Not unlocked only')}</option>
+          </select>
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortOrder)}
