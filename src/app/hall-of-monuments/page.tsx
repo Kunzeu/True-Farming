@@ -45,7 +45,8 @@ type AccountAchievement = {
 type AchievementDefinition = { id: number; name?: string; flags: string[]; tiers: { count: number; points: number }[]; point_cap?: number };
 type TitleDefinition = { id: number; name: string };
 type LegendaryArmoryEntry = { id: number; count: number };
-type ProgressStatus = 'loading' | 'signIn' | 'noApiKey' | 'ready' | 'partial' | 'error';
+type Gw2AccountProgress = { daily_ap?: number; monthly_ap?: number };
+type ProgressStatus = 'loading' | 'signIn' | 'noApiKey' | 'ready' | 'partial' | 'partialPoints' | 'error';
 
 async function getAccountJson<T>(path: string, apiKey: string): Promise<T> {
   const response = await gw2AuthedGet(path, apiKey);
@@ -137,6 +138,7 @@ export default function HallOfMonumentsPage() {
 
         const results = await Promise.allSettled([
           getAccountJson<AccountAchievement[]>('/account/achievements', apiKey),
+          getAccountJson<Gw2AccountProgress>('/account', apiKey),
           getUnlockedMiniatures(apiKey),
           getAccountJson<LegendaryArmoryEntry[]>('/account/legendaryarmory', apiKey),
         ]);
@@ -150,11 +152,22 @@ export default function HallOfMonumentsPage() {
           }
         }
 
-        const [achievementsResult, miniaturesResult, armoryResult] = results;
+        const [achievementsResult, accountResult, miniaturesResult, armoryResult] = results;
         const achievementData = achievementsResult.status === 'fulfilled' ? achievementsResult.value : null;
         const achievements = Array.isArray(achievementData) ? achievementData : null;
+        const accountData = accountResult.status === 'fulfilled' ? accountResult.value : null;
+        const dailyAp = typeof accountData?.daily_ap === 'number' && Number.isFinite(accountData.daily_ap)
+          ? accountData.daily_ap
+          : null;
+        const monthlyAp = typeof accountData?.monthly_ap === 'number' && Number.isFinite(accountData.monthly_ap)
+          ? accountData.monthly_ap
+          : null;
         if (achievementsResult.status === 'fulfilled' && !achievements) {
           console.error('Unexpected GW2 account achievements response:', achievementData);
+          hasErrors = true;
+        }
+        if (accountResult.status === 'fulfilled' && (dailyAp === null || monthlyAp === null)) {
+          console.error('GW2 account response is missing daily_ap or monthly_ap:', accountData);
           hasErrors = true;
         }
         let definitions: AchievementDefinition[] | null = null;
@@ -191,12 +204,14 @@ export default function HallOfMonumentsPage() {
           ]));
         const achievementProgress: AccountProgress['achievements'] = {};
         const achievementPointsResult = achievements && definitions
-          ? calculateAchievementPoints(achievements, definitions)
+          && dailyAp !== null && monthlyAp !== null
+          ? calculateAchievementPoints(achievements, definitions, dailyAp, monthlyAp)
           : null;
         const achievementPoints = achievementPointsResult?.points ?? null;
+        let hasPartialAchievementPoints = false;
         if (!achievementPointsResult?.complete) {
           console.error('GW2 achievement-point total is partial because some achievement data is unavailable.');
-          hasErrors = true;
+          hasPartialAchievementPoints = true;
         }
 
         if (achievements) {
@@ -255,7 +270,7 @@ export default function HallOfMonumentsPage() {
           miniatures,
           legendaryWeapons,
         });
-        setProgressStatus(hasErrors ? 'partial' : 'ready');
+        setProgressStatus(hasErrors ? 'partial' : hasPartialAchievementPoints ? 'partialPoints' : 'ready');
       } catch (error) {
         console.error('Error loading Hall of Monuments progress:', error);
         if (active) setProgressStatus('error');
@@ -272,6 +287,7 @@ export default function HallOfMonumentsPage() {
     noApiKey: t('hallMonuments.apiKeyProgress', 'Add an API key with account, progression, and unlocks permissions.'),
     ready: t('hallMonuments.progressSource', 'Progress is read from your linked GW2 account. Some objectives are not exposed by the API.'),
     partial: t('hallMonuments.partialProgress', 'Some progress could not be loaded. Check that the API key has account, progression, and unlocks permissions.'),
+    partialPoints: t('hallMonuments.partialAchievementPoints', 'The achievement point total may be incomplete because some achievement data is unavailable from the GW2 API.'),
     error: t('hallMonuments.errorProgress', 'Could not load progress from the Guild Wars 2 API.'),
   }[progressStatus];
 

@@ -12,12 +12,21 @@ const definitions = [
   { id: 2, flags: ['Repeatable'], point_cap: 25, tiers: [{ count: 1, points: 10 }] },
 ];
 
-assert.deepEqual(calculateAchievementPoints(progress, definitions), { points: 27, complete: true });
+assert.deepEqual(calculateAchievementPoints(progress, definitions, 100, 50), { points: 177, complete: true });
 assert.deepEqual(
-  calculateAchievementPoints([...progress, { id: 4, done: true }], definitions),
-  { points: 27, complete: false },
+  calculateAchievementPoints([...progress, { id: 4, done: true }], definitions, 100, 50),
+  { points: 177, complete: false },
 );
 assert.deepEqual(calculateAchievementPoints([{ id: 4, done: false }], definitions), { points: 0, complete: true });
+assert.deepEqual(
+  calculateAchievementPoints(
+    [{ id: 6, done: true }],
+    [{ id: 6, flags: ['Daily'], tiers: [{ count: 1, points: 10 }] }],
+    100,
+    50,
+  ),
+  { points: 150, complete: true },
+);
 assert.deepEqual(
   calculateAchievementPoints([{ id: 5, done: true, repeated: 1 }], [
     { id: 5, flags: ['Repeatable'], tiers: [{ count: 1, points: 2 }] },

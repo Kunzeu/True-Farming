@@ -16,11 +16,16 @@ export type AchievementPointDefinition = {
 export function calculateAchievementPoints(
   progress: AccountAchievementProgress[],
   definitions: AchievementPointDefinition[],
+  dailyAp = 0,
+  monthlyAp = 0,
 ): { points: number | null; complete: boolean } {
   const definitionById = new Map(definitions.map((definition) => [definition.id, definition]));
-  let total = 0;
+  if (!Number.isFinite(dailyAp) || dailyAp < 0 || !Number.isFinite(monthlyAp) || monthlyAp < 0) {
+    return { points: null, complete: false };
+  }
+  let total = dailyAp + monthlyAp;
   let complete = true;
-  let knownProgress = false;
+  let knownProgress = total > 0;
 
   for (const achievement of progress) {
     if (!Number.isInteger(achievement.id) || typeof achievement.done !== 'boolean') {
@@ -44,6 +49,7 @@ export function calculateAchievementPoints(
       complete = false;
       continue;
     }
+    if (definition.flags.includes('Daily') || definition.flags.includes('Monthly')) continue;
 
     const earned = definition.tiers
       .filter((tier) => achievement.done || (achievement.current ?? 0) >= tier.count)
