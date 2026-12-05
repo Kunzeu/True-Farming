@@ -182,6 +182,12 @@ export function useNavigationItems() {
         icon: ShoppingCart,
         keywords: ['buyout', 'trading post', 'tp', 'compra'],
       },
+      {
+        href: '/miniatures',
+        label: t('miniatures.title', 'Miniature Prices'),
+        icon: Star,
+        keywords: ['miniatures', 'miniature', 'miniaturas', 'miniatura', 'minis', 'precio'],
+      },
     ],
     [t],
   );

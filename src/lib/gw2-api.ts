@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { gw2AuthedGet, gw2PublicGet } from '@/lib/gw2-client-api';
 import { GW2Item, GW2Price, GW2World, GW2Event, GW2Build, GW2Recipe, GW2Listing } from '@/types/gw2';
 
 const GW2_API_BASE = 'https://api.guildwars2.com/v2';
@@ -134,6 +135,24 @@ export async function searchItems(query: string): Promise<GW2Item[]> {
 type Gw2Lang = 'en' | 'es' | 'de' | 'fr';
 
 const searchCatalogCache = new Map<string, GW2Item[]>();
+export interface GW2Miniature {
+  id: number;
+  name: string;
+  icon?: string;
+  item?: GW2Item;
+}
+
+const miniatureCatalogCache = new Map<string, GW2Miniature[]>();
+
+// GW2 API reports item 6 for these minis: https://wiki.guildwars2.com/wiki/API:2/minis
+const miniatureItemCorrections: Record<number, number> = {
+  747: 90009, 717: 88464, 715: 88402, 714: 88437, 713: 88469, 709: 88389,
+  699: 87778, 694: 87753, 693: 87626, 691: 87760, 689: 87934,
+  663: 87203, 662: 87141, 661: 87156, 660: 87236, 657: 87133,
+  655: 86948, 654: 86958, 653: 86956, 652: 86927, 649: 86939, 648: 86950,
+  635: 86581, 633: 86692, 631: 86609, 629: 86644, 627: 86693,
+  611: 85401, 610: 85461, 609: 85458, 605: 85435, 602: 85517, 599: 85467,
+};
 
 async function fetchItemsChunk(ids: number[], lang: Gw2Lang): Promise<GW2Item[]> {
   if (ids.length === 0) return [];
@@ -183,6 +202,48 @@ async function getSearchCatalog(lang: Gw2Lang): Promise<GW2Item[]> {
   return items;
 }
 
+export async function getMiniatureCatalog(lang: Gw2Lang): Promise<GW2Miniature[]> {
+  const cached = miniatureCatalogCache.get(lang);
+  if (cached) return cached;
+
+  const idsResponse = await gw2PublicGet('/minis');
+  if (!idsResponse.ok) throw new Error(`Failed to fetch miniature IDs: ${idsResponse.status}`);
+  const ids: number[] = await idsResponse.json();
+  const miniatures = await Promise.all(
+    Array.from({ length: Math.ceil(ids.length / 200) }, (_, index) =>
+      gw2PublicGet(
+        `/minis?ids=${ids.slice(index * 200, (index + 1) * 200).join(',')}&lang=${lang}`
+      )
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Failed to fetch miniatures: ${response.status}`);
+          return response.json() as Promise<Array<{ id: number; name: string; icon?: string; item_id: number }>>;
+        })
+    )
+  );
+  const allMinis = miniatures.flat();
+  const itemIdFor = (mini: typeof allMinis[number]) =>
+    mini.item_id === 6 ? miniatureItemCorrections[mini.id] : mini.item_id;
+  const itemIds = [...new Set(allMinis.map(itemIdFor).filter((id): id is number => id > 0 && id !== 6))];
+  const items = await Promise.all(
+    Array.from({ length: Math.ceil(itemIds.length / 200) }, (_, index) =>
+      gw2PublicGet(
+        `/items?ids=${itemIds.slice(index * 200, (index + 1) * 200).join(',')}&lang=${lang}`
+      )
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Failed to fetch miniature items: ${response.status}`);
+          return response.json() as Promise<GW2Item[]>;
+        })
+    )
+  );
+  const itemsById = new Map(items.flat().map((item) => [item.id, item]));
+  const catalog = allMinis.map((mini) => {
+    const item = itemsById.get(itemIdFor(mini));
+    return { id: mini.id, name: item?.name || mini.name, icon: item?.icon || mini.icon, item };
+  });
+  miniatureCatalogCache.set(lang, catalog);
+  return catalog;
+}
+
 /** Busca por nombre (idioma) o por ID numérico. */
 export async function searchItemsByName(
   query: string,
@@ -217,6 +278,34 @@ export async function searchItemsByName(
     console.error('Error searching items:', error);
     throw error;
   }
+}
+
+export async function getMiniaturePrices(ids: number[]): Promise<GW2Price[]> {
+  const unique = [...new Set(ids)];
+  const batches = await Promise.all(
+    Array.from({ length: Math.ceil(unique.length / 200) }, async (_, index) => {
+      const batch = unique.slice(index * 200, (index + 1) * 200);
+      const response = await gw2PublicGet(`/commerce/prices?ids=${batch.join(',')}`);
+      if (response.status === 404) {
+        const body = await response.json() as { text?: string };
+        if (body.text === 'all ids provided are invalid') return [];
+      }
+      if (!response.ok) throw new Error(`Failed to fetch miniature prices: ${response.status}`);
+      return response.json() as Promise<GW2Price[]>;
+    })
+  );
+  return batches.flat();
+}
+
+export async function getUnlockedMiniatures(apiKey: string): Promise<number[]> {
+  const response = await gw2AuthedGet('/account/minis', apiKey);
+  if (!response.ok) throw new Error(`Failed to fetch unlocked miniatures: ${response.status}`);
+  return response.json();
+}
+
+export function getMiniatureProgress(miniatures: GW2Miniature[], unlocked: Set<number>) {
+  const count = miniatures.filter((miniature) => unlocked.has(miniature.id)).length;
+  return { count, percent: miniatures.length ? (count / miniatures.length) * 100 : 0 };
 }
 
 /** Items populares con nombre en el idioma activo. */
