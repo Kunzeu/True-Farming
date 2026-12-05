@@ -90,6 +90,7 @@ const pveObjectives: Objective[] = [
   { titleKey: 'hallMonuments.legendaryOwner', fallbackTitle: 'Legendary Weapon Owner', descriptionKey: 'hallMonuments.oneLegendary', fallbackDescription: 'Bind one unique legendary weapon.', href: 'https://wiki.guildwars2.com/wiki/Legendary_weapon', progress: { type: 'legendaryWeapons', target: 1 } },
   { titleKey: 'hallMonuments.legendaryTripleThreat', fallbackTitle: 'Legendary Weapon Triple Threat', descriptionKey: 'hallMonuments.threeLegendaries', fallbackDescription: 'Bind three unique legendary weapons.', href: 'https://wiki.guildwars2.com/wiki/Legendary_weapon', progress: { type: 'legendaryWeapons', target: 3 } },
   { titleKey: 'hallMonuments.acclaimedAchiever', fallbackTitle: 'Acclaimed Achiever', nameSource: { type: 'title', id: 163 }, descriptionKey: 'hallMonuments.achievementPoints10000', fallbackDescription: 'Earn at least 10,000 achievement points.', href: 'https://wiki.guildwars2.com/wiki/Acclaimed_Achiever', progress: { type: 'achievementPoints', target: 10000 } },
+  { titleKey: 'hallMonuments.incursiveInvestigation', fallbackTitle: 'Incursive Investigation', nameSource: { type: 'achievement', id: 8826 }, descriptionKey: 'hallMonuments.incursiveInvestigationDesc', fallbackDescription: 'Complete 5 key Fractal Incursion achievements.', href: 'https://wiki.guildwars2.com/wiki/Incursive_Investigation', progress: { type: 'achievement', id: 8826 } },
   { titleKey: 'hallMonuments.vistasDiscovered', fallbackTitle: 'Map Completion: Vistas Discovered', descriptionKey: 'hallMonuments.vistas', fallbackDescription: 'Have a character view 100 vistas.', href: 'https://wiki.guildwars2.com/wiki/Vista' },
   { titleKey: 'hallMonuments.miniatureAficionado', fallbackTitle: 'Miniature Aficionado', descriptionKey: 'hallMonuments.miniatures', fallbackDescription: 'Unlock 400 unique miniatures in your wardrobe.', href: 'https://wiki.guildwars2.com/wiki/Miniature', progress: { type: 'miniatures', target: 400 } },
 ];
@@ -171,6 +172,7 @@ export default function HallOfMonumentsPage() {
           690,
           137,
           288,
+          8826,
         ])];
         try {
           definitions = await fetchGw2ByIds<AchievementDefinition>('achievements', achievementIds, `&lang=${lang}`);
@@ -198,7 +200,7 @@ export default function HallOfMonumentsPage() {
         }
 
         if (achievements) {
-          for (const id of [690, 137, 288]) {
+          for (const id of [690, 137, 288, 8826]) {
             const progress = getAchievementProgress(achievementMap.get(id), maxMap.get(id));
             if (progress) achievementProgress[id] = progress;
           }
@@ -428,7 +430,7 @@ export default function HallOfMonumentsPage() {
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
             <p>
               <span className="font-semibold text-slate-300">{t('hallMonuments.moreObjectives', 'Other previewed objectives')}:</span>{' '}
-              {t('hallMonuments.moreObjectivesDesc', 'The preview also mentions completing Incursive Investigation and unlocking a still-redacted number of wardrobe skins.')}
+              {t('hallMonuments.moreObjectivesDesc', 'The preview also mentions unlocking a still-redacted number of wardrobe skins.')}
             </p>
           </div>
         </section>
