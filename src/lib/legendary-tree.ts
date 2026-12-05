@@ -9,7 +9,7 @@ import rawLegendaryData from '@/data/legendary-recipes.json';
  * de la Forja Mística.
  */
 
-export type LegendaryKind = 'weapon' | 'armor' | 'backpack' | 'trinket';
+export type LegendaryKind = 'weapon' | 'armor' | 'backpack' | 'trinket' | 'relic' | 'rune' | 'sigil';
 
 export type LegendaryEntry = {
   id: number;

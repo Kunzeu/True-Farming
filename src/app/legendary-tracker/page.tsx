@@ -43,7 +43,16 @@ import {
 const DEFAULT_ID = 30704; // Twilight
 const MARKED_KEY = 'tf-legendary-marked';
 
-const KIND_ORDER: (LegendaryKind | 'all')[] = ['all', 'weapon', 'armor', 'backpack', 'trinket'];
+const KIND_ORDER: (LegendaryKind | 'all')[] = [
+  'all',
+  'weapon',
+  'armor',
+  'backpack',
+  'trinket',
+  'relic',
+  'rune',
+  'sigil',
+];
 type ArmorWeight = 'all' | 'light' | 'medium' | 'heavy';
 type WeaponSort = 'default' | 'profit';
 
@@ -271,7 +280,10 @@ export default function LegendaryTrackerPage() {
     if (value === 'weapon') return t('legendary.kind.weapon', 'Weapons');
     if (value === 'armor') return t('legendary.kind.armor', 'Armor');
     if (value === 'backpack') return t('legendary.kind.backpack', 'Backpacks');
-    return t('legendary.kind.trinket', 'Trinkets');
+    if (value === 'trinket') return t('legendary.kind.trinket', 'Trinkets');
+    if (value === 'relic') return t('legendary.kind.relic', 'Relics');
+    if (value === 'rune') return t('legendary.kind.rune', 'Runes');
+    return t('legendary.kind.sigil', 'Sigils');
   };
 
   const labels = {
@@ -315,7 +327,7 @@ export default function LegendaryTrackerPage() {
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
             {t(
               'legendary.subtitle',
-              'Weapons, armor, backpacks and trinkets: full crafting tree with live Trading Post prices.'
+              'Weapons, armor, backpacks, trinkets, relics, runes and sigils: full crafting trees with live Trading Post prices.'
             )}
           </p>
         </header>
