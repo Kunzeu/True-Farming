@@ -55,8 +55,8 @@ export const festivalDates: Record<string, FestivalDate> = {
     timezone: 'America/Bogota'
   },
   wintersday: {
-    startDate: '2026-12-09',
-    endDate: '2026-01-02',
+    startDate: '2026-12-08',
+    endDate: '2027-01-02',
     startDateFormatted: 'months.december',
     endDateFormatted: 'months.january',
     startTime: '11:00', // 11:00 AM Colombia (UTC-5)
