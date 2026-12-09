@@ -357,10 +357,10 @@ const JardinesPage = () => {
       '[&BKcBAAA=]'
     ];
 
-    // Organizar en bloques de 6
+    // Organizar en bloques de 4
     const blocks = [];
-    for (let i = 0; i < list1Waypoints.length; i += 6) {
-      blocks.push(list1Waypoints.slice(i, i + 6).join(''));
+    for (let i = 0; i < list1Waypoints.length; i += 4) {
+      blocks.push(list1Waypoints.slice(i, i + 4).join(''));
     }
     const waypointsWithLineBreaks = blocks.join('\n');
 
@@ -393,10 +393,10 @@ const JardinesPage = () => {
       '[&BH0JAAA=]'
     ];
 
-    // Organizar en bloques de 6
+    // Organizar en bloques de 4
     const blocks = [];
-    for (let i = 0; i < list2Waypoints.length; i += 6) {
-      blocks.push(list2Waypoints.slice(i, i + 6).join(''));
+    for (let i = 0; i < list2Waypoints.length; i += 4) {
+      blocks.push(list2Waypoints.slice(i, i + 4).join(''));
     }
     const waypointsWithLineBreaks = blocks.join('\n');
 
