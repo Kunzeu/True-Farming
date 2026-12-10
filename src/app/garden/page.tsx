@@ -45,6 +45,7 @@ const JardinesPage = () => {
   const [list1Copied, setList1Copied] = useState(false);
   const [list2Copied, setList2Copied] = useState(false);
   const [list3Copied, setList3Copied] = useState(false);
+  const [list4Copied, setList4Copied] = useState(false);
   const [mapData, setMapData] = useState<Record<number, { name: string, region_name: string }>>({});
   const [imageModal, setImageModal] = useState<{ isOpen: boolean, currentIndex: number, images: string[] }>({
     isOpen: false,
@@ -337,9 +338,9 @@ const JardinesPage = () => {
   };
 
 
-  // Función para copiar Lista 1
-  const copyList1 = async () => {
-    const list1Waypoints = [
+  // Listas de waypoints divididas en 4 partes iguales (12 waypoints cada una)
+  const waypointLists: string[][] = [
+    [
       '[&BE8BAAA=]',
       '[&BAACAAA=]',
       '[&BOwBAAA=]',
@@ -351,31 +352,12 @@ const JardinesPage = () => {
       '[&BOYAAAA=]',
       '[&BF8CAAA=]',
       '[&BFECAAA=]',
-      '[&BNECAAA=]',
+      '[&BNECAAA=]'
+    ],
+    [
       '[&BFgGAAA=]',
       '[&BMkBAAA=]',
-      '[&BKcBAAA=]'
-    ];
-
-    // Organizar en bloques de 4
-    const blocks = [];
-    for (let i = 0; i < list1Waypoints.length; i += 4) {
-      blocks.push(list1Waypoints.slice(i, i + 4).join(''));
-    }
-    const waypointsWithLineBreaks = blocks.join('\n');
-
-    try {
-      await navigator.clipboard.writeText(waypointsWithLineBreaks);
-      setList1Copied(true);
-      setTimeout(() => setList1Copied(false), 2000);
-    } catch (err) {
-      console.error('Error copying list 1:', err);
-    }
-  };
-
-  // Función para copiar Lista 2
-  const copyList2 = async () => {
-    const list2Waypoints = [
+      '[&BKcBAAA=]',
       '[&BOQAAAA=]',
       '[&BKsAAAA=]',
       '[&BPoAAAA=]',
@@ -384,43 +366,60 @@ const JardinesPage = () => {
       '[&BEABAAA=]',
       '[&BFwAAAA=]',
       '[&BIYHAAA=]',
-      '[&BKYCAAA=]',
+      '[&BKYCAAA=]'
+    ],
+    [
       '[&BOAHAAA=]',
       '[&BA4IAAA=]',
       '[&BFcLAAA=]',
       '[&BF8JAAA=]',
       '[&BM0JAAA=]',
-      '[&BH0JAAA=]'
-    ];
+      '[&BH0JAAA=]',
+      '[&BNwKAAA=]',
+      '[&BCgKAAA=]x2',
+      '[&BJEKAAA=]',
+      '[&BEAKAAA=]',
+      '[&BEMLAAA=]',
+      '[&BBsMAAA=]'
+    ],
+    [
+      '[&BCcMAAA=]',
+      '[&BGQMAAA=]x3',
+      '[&BJ4MAAA=]',
+      '[&BBkNAAA=]x2',
+      '[&BCANAAA=]',
+      '[&BNQMAAA=]',
+      '[&BFUOAAA=]',
+      '[&BNwNAAA=]',
+      '[&BK4OAAA=]x2',
+      '[&BC4EAAA=]',
+      '[&BJEPAAA=]',
+      '[&BB8QAAA=]x3'
+    ]
+  ];
 
-    // Organizar en bloques de 4
+  const copyWaypointList = async (listIndex: number, setCopied: (v: boolean) => void) => {
+    const waypoints = waypointLists[listIndex] ?? [];
+    // Organizar en bloques de 6
     const blocks = [];
-    for (let i = 0; i < list2Waypoints.length; i += 4) {
-      blocks.push(list2Waypoints.slice(i, i + 4).join(''));
+    for (let i = 0; i < waypoints.length; i += 6) {
+      blocks.push(waypoints.slice(i, i + 6).join(''));
     }
     const waypointsWithLineBreaks = blocks.join('\n');
 
     try {
       await navigator.clipboard.writeText(waypointsWithLineBreaks);
-      setList2Copied(true);
-      setTimeout(() => setList2Copied(false), 2000);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Error copying list 2:', err);
+      console.error(`Error copying list ${listIndex + 1}:`, err);
     }
   };
 
-  // Función para copiar Lista 3
-  const copyList3 = async () => {
-    const list3Text = '[&BNwKAAA=][&BCgKAAA=]x2[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=][&BCcMAAA=][&BGQMAAA=]x3[&BJ4MAAA=][&BBkNAAA=]x2[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]x2[&BC4EAAA=][&BJEPAAA=][&BB8QAAA=]x3';
-
-    try {
-      await navigator.clipboard.writeText(list3Text);
-      setList3Copied(true);
-      setTimeout(() => setList3Copied(false), 2000);
-    } catch (err) {
-      console.error('Error copying list 3:', err);
-    }
-  };
+  const copyList1 = () => copyWaypointList(0, setList1Copied);
+  const copyList2 = () => copyWaypointList(1, setList2Copied);
+  const copyList3 = () => copyWaypointList(2, setList3Copied);
+  const copyList4 = () => copyWaypointList(3, setList4Copied);
 
   // Función para abrir el modal de imágenes
   const openImageModal = (imageSrc: string, allImages: string[]) => {
@@ -1139,7 +1138,7 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BE8BAAA=][&BAACAAA=][&BOwBAAA=][&BMcDAAA=][&BN4AAAA=][&BB0CAAA=][&BHgCAAA=][&BMAAAAA=][&BOYAAAA=][&BF8CAAA=][&BFECAAA=][&BNECAAA=][&BFgGAAA=][&BMkBAAA=][&BKcBAAA=]
+                          [&BE8BAAA=][&BAACAAA=][&BOwBAAA=][&BMcDAAA=][&BN4AAAA=][&BB0CAAA=][&BHgCAAA=][&BMAAAAA=][&BOYAAAA=][&BF8CAAA=][&BFECAAA=][&BNECAAA=]
                         </div>
                       </div>
                     </div>
@@ -1165,7 +1164,7 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BOQAAAA=][&BKsAAAA=][&BPoAAAA=][&BBIAAAA=][&BEIAAAA=][&BEABAAA=][&BFwAAAA=][&BIYHAAA=][&BKYCAAA=][&BOAHAAA=][&BA4IAAA=][&BFcLAAA=][&BF8JAAA=][&BM0JAAA=][&BH0JAAA=]
+                          [&BFgGAAA=][&BMkBAAA=][&BKcBAAA=][&BOQAAAA=][&BKsAAAA=][&BPoAAAA=][&BBIAAAA=][&BEIAAAA=][&BEABAAA=][&BFwAAAA=][&BIYHAAA=][&BKYCAAA=]
                         </div>
                       </div>
                     </div>
@@ -1191,7 +1190,33 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BNwKAAA=][&BCgKAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=][&BCcMAAA=][&BGQMAAA=]<span className="text-red-400 font-bold">x3</span>[&BJ4MAAA=][&BBkNAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BC4EAAA=][&BJEPAAA=]
+                          [&BOAHAAA=][&BA4IAAA=][&BFcLAAA=][&BF8JAAA=][&BM0JAAA=][&BH0JAAA=][&BNwKAAA=][&BCgKAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=]
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Cuarta Lista */}
+                    <div>
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600/20 border border-amber-500/30 rounded-full">
+                            <div className="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></div>
+                            <span className="text-amber-300 font-semibold text-sm">
+                              {t('gardenPage.sections.waypoints.chat4')}
+                            </span>
+                          </div>
+                          <button
+                            onClick={copyList4}
+                            className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm rounded-lg transition-colors"
+                          >
+                            <Copy className="w-4 h-4" />
+                            {list4Copied ? t('gardenPage.sections.waypoints.listCopied') : t('gardenPage.sections.waypoints.copyList')}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
+                        <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
+                          [&BCcMAAA=][&BGQMAAA=]<span className="text-red-400 font-bold">x3</span>[&BJ4MAAA=][&BBkNAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BC4EAAA=][&BJEPAAA=][&BB8QAAA=]<span className="text-red-400 font-bold">x3</span>
                         </div>
                       </div>
                     </div>
