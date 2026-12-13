@@ -40,7 +40,7 @@ const JardinesPage = () => {
   const [gardenConfig, setGardenConfig] = useState<{
     imageOverrides: Record<string, string>;
     deletedIndices: number[];
-    extraItems: Array<{ id: string; title: string; waypoint: string; image: string }>;
+    extraItems: Array<{ id: string; title: string; waypoint: string; image: string; mapId?: number }>;
   }>({
     imageOverrides: {},
     deletedIndices: [],
@@ -49,6 +49,7 @@ const JardinesPage = () => {
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [newGardenTitle, setNewGardenTitle] = useState('');
   const [newGardenWaypoint, setNewGardenWaypoint] = useState('');
+  const [newGardenMapId, setNewGardenMapId] = useState('');
   const [editFeedback, setEditFeedback] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState('introduction');
@@ -459,6 +460,31 @@ const JardinesPage = () => {
       .catch((err) => console.error('Error loading garden config:', err));
   }, []);
 
+  // Cargar nombres de mapas extra desde la API de GW2 según el idioma
+  useEffect(() => {
+    const extraMapIds = Array.from(
+      new Set(
+        gardenConfig.extraItems
+          .map((item) => item.mapId)
+          .filter((id): id is number => typeof id === 'number' && id > 0 && !mapData[id])
+      )
+    );
+    if (extraMapIds.length === 0) return;
+    fetch(`https://api.guildwars2.com/v2/maps?ids=${extraMapIds.join(',')}&lang=${lang}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((maps: Array<{ id: number; name: string; region_name: string }>) => {
+        if (!Array.isArray(maps) || maps.length === 0) return;
+        setMapData((prev) => {
+          const next = { ...prev };
+          for (const m of maps) {
+            next[m.id] = { name: m.name, region_name: m.region_name };
+          }
+          return next;
+        });
+      })
+      .catch(() => null);
+  }, [gardenConfig.extraItems, lang, mapData]);
+
   const effectiveGardenImages = gardenImages.map(
     (src, idx) => gardenConfig.imageOverrides[String(idx)] || src
   );
@@ -577,11 +603,13 @@ const JardinesPage = () => {
     setUploadingKey('add-extra');
     try {
       const url = await uploadGardenImageFile(file, newGardenTitle || 'garden-extra');
+      const parsedMapId = Number(newGardenMapId.trim());
       const newItem = {
         id: `extra-${Date.now()}`,
         title: newGardenTitle.trim() || 'Nuevo Jardín',
         waypoint: newGardenWaypoint.trim(),
         image: url,
+        ...(Number.isInteger(parsedMapId) && parsedMapId > 0 ? { mapId: parsedMapId } : {}),
       };
       await saveGardenConfig({
         ...gardenConfig,
@@ -589,6 +617,7 @@ const JardinesPage = () => {
       });
       setNewGardenTitle('');
       setNewGardenWaypoint('');
+      setNewGardenMapId('');
       showEditMessage('Nueva imagen agregada a /garden');
     } catch (err) {
       showEditMessage(err instanceof Error ? err.message : 'Error al agregar imagen');
@@ -1486,12 +1515,19 @@ const JardinesPage = () => {
                           <Plus className="w-5 h-5" />
                           Subir nueva imagen de jardín
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                           <input
                             type="text"
                             value={newGardenTitle}
                             onChange={(e) => setNewGardenTitle(e.target.value)}
                             placeholder="Título / Mapa (ej. Lion's Arch)"
+                            className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
+                          />
+                          <input
+                            type="number"
+                            value={newGardenMapId}
+                            onChange={(e) => setNewGardenMapId(e.target.value)}
+                            placeholder="Map ID opcional (ej. 50)"
                             className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
                           />
                           <input
@@ -1603,7 +1639,9 @@ const JardinesPage = () => {
                               <Trash2 className="w-4 h-4" />
                             </button>
                           )}
-                          <h3 className="text-xl font-bold text-white mb-4 text-center">{item.title}</h3>
+                          <h3 className="text-xl font-bold text-white mb-4 text-center">
+                            {item.mapId && mapData[item.mapId]?.name ? mapData[item.mapId].name : item.title}
+                          </h3>
                           <div
                             className="relative h-64 mb-4 rounded-lg overflow-hidden cursor-pointer group"
                             onClick={() => openImageModal(item.image, [...effectiveGardenImages, ...gardenConfig.extraItems.map((x) => x.image)])}

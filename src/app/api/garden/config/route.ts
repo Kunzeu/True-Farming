@@ -11,6 +11,7 @@ export interface GardenExtraItem {
   title: string;
   waypoint: string;
   image: string;
+  mapId?: number;
 }
 
 export interface GardenPageConfig {
@@ -51,12 +52,16 @@ function normalizeConfig(raw: unknown): GardenPageConfig {
   const extraItems: GardenExtraItem[] = Array.isArray(obj.extraItems)
     ? obj.extraItems
         .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
-        .map((item) => ({
-          id: String(item.id || ''),
-          title: String(item.title || '').trim(),
-          waypoint: String(item.waypoint || '').trim(),
-          image: String(item.image || '').trim(),
-        }))
+        .map((item) => {
+          const parsedMapId = Number(item.mapId);
+          return {
+            id: String(item.id || ''),
+            title: String(item.title || '').trim(),
+            waypoint: String(item.waypoint || '').trim(),
+            image: String(item.image || '').trim(),
+            ...(Number.isInteger(parsedMapId) && parsedMapId > 0 ? { mapId: parsedMapId } : {}),
+          };
+        })
         .filter((item) => item.id && item.image)
     : [];
 
