@@ -9,6 +9,8 @@ const ENDPOINT_TTL: Record<string, number> = {
   items: GW2_CACHE_TTL.items,
   'commerce/prices': GW2_CACHE_TTL.prices,
   currencies: GW2_CACHE_TTL.currencies,
+  achievements: GW2_CACHE_TTL.achievements,
+  titles: GW2_CACHE_TTL.titles,
 };
 
 type KeyCache = { userId: string; key: string };
@@ -119,7 +121,7 @@ export async function gw2PublicGet(path: string): Promise<Response> {
 }
 
 export async function fetchGw2ByIds<T extends { id: number }>(
-  endpoint: 'items' | 'currencies' | 'commerce/prices',
+  endpoint: 'items' | 'currencies' | 'commerce/prices' | 'achievements' | 'titles',
   ids: number[],
   extra = '',
 ): Promise<T[]> {

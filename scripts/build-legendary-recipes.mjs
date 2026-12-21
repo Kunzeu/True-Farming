@@ -1,8 +1,8 @@
 /**
  * Genera src/data/legendary-recipes.json (y una copia en public/data).
  *
- * Cubre armas, armadura, mochilas y trinkets legendarios. La API de GW2 no
- * publica las recetas de la Forja Mística, así que se extraen del wiki.
+ * Cubre armas, armadura, mochilas, trinkets y mejoras legendarias. La API de
+ * GW2 no publica las recetas de la Forja Mística, así que se extraen del wiki.
  *
  * Uso: node scripts/build-legendary-recipes.mjs
  */
@@ -47,6 +47,11 @@ const TRINKET_TITLES = [
 
 const EXTRA_ARMOR_TITLES = ['Eikasia, Mists-Grasper', 'Selachimorpha'];
 const EXTRA_WEAPON_TITLES = ['Aetheric Anchor'];
+const LEGENDARY_UPGRADES = [
+  { title: 'Legendary Relic', kind: 'relic' },
+  { title: 'Legendary Rune', kind: 'rune' },
+  { title: 'Legendary Sigil', kind: 'sigil' },
+];
 
 const SKIP_TITLE =
   /^(Legendary |Category:)|armor \((heavy|light|medium)\)$|^(Obsidian|Perfected Envoy|Suffused Obsidian|Triumphant Hero'?s|Mistforged Triumphant Hero'?s|Ardent Glorious|Glorious Hero'?s|Mistforged Glorious Hero'?s) armor$|Backpacks$|trinket$|Skin$/i;
@@ -288,8 +293,9 @@ async function collectSeeds() {
   }
 
   for (const title of TRINKET_TITLES) seeds.push({ title, kind: 'trinket' });
+  seeds.push(...LEGENDARY_UPGRADES);
 
-  const order = { weapon: 0, armor: 1, backpack: 2, trinket: 3 };
+  const order = { weapon: 0, armor: 1, backpack: 2, trinket: 3, relic: 4, rune: 5, sigil: 6 };
   const byTitle = new Map();
   for (const seed of seeds) {
     const prev = byTitle.get(seed.title);
@@ -303,7 +309,7 @@ async function main() {
   const kindByTitle = new Map(seeds.map((s) => [s.title, s.kind]));
   const legendaryTitles = seeds.map((s) => s.title);
   console.log(
-    `Seeds: ${legendaryTitles.length} (W${seeds.filter((s) => s.kind === 'weapon').length} A${seeds.filter((s) => s.kind === 'armor').length} B${seeds.filter((s) => s.kind === 'backpack').length} T${seeds.filter((s) => s.kind === 'trinket').length})`
+    `Seeds: ${legendaryTitles.length} (W${seeds.filter((s) => s.kind === 'weapon').length} A${seeds.filter((s) => s.kind === 'armor').length} B${seeds.filter((s) => s.kind === 'backpack').length} T${seeds.filter((s) => s.kind === 'trinket').length} R${seeds.filter((s) => s.kind === 'relic').length} Ru${seeds.filter((s) => s.kind === 'rune').length} S${seeds.filter((s) => s.kind === 'sigil').length})`
   );
 
   const pages = new Map();
@@ -411,6 +417,13 @@ async function main() {
         String(a.set ?? '').localeCompare(String(b.set ?? '')) ||
         a.name.localeCompare(b.name)
     );
+
+  for (const { title, kind } of LEGENDARY_UPGRADES) {
+    const entry = legendaries.find((item) => item.name === title);
+    if (!entry || entry.kind !== kind || !recipes[entry.id]?.ingredients.length) {
+      throw new Error(`Missing legendary upgrade recipe: ${title}`);
+    }
+  }
 
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.mkdirSync(path.dirname(publicOut), { recursive: true });
