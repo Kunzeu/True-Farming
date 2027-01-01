@@ -91,8 +91,8 @@ export default function ResearchNotesPage() {
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-     const [sortField, setSortField] = useState<ResearchNotesSortField>('craftingLevel');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+     const [sortField, setSortField] = useState<ResearchNotesSortField>('pricePerNote');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [craftingPriceSide, setCraftingPriceSide] = useState<'buy' | 'sell'>('sell');
 
    const formatGW2Price = (copperPrice: number): string => formatGW2Currency(copperPrice);

@@ -1,0 +1,22 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Island from '@/islands/salvage__research-notes';
+
+const hreflangAlternates = [
+  { lang: 'en', href: 'https://www.true-farming.com/salvage/research-notes' },
+  { lang: 'es', href: 'https://www.true-farming.com/es/salvage/research-notes' },
+  { lang: 'de', href: 'https://www.true-farming.com/de/salvage/research-notes' },
+  { lang: 'fr', href: 'https://www.true-farming.com/fr/salvage/research-notes' },
+  { lang: 'x-default', href: 'https://www.true-farming.com/salvage/research-notes' },
+];
+---
+
+<Layout
+  lang="es"
+  showNav={true}
+  title="Calculadora de notas de investigación de GW2 – Coste y recetas | True Farming"
+  description="Compara costes de fabricación y compra para tu objetivo de Notas de Investigación en Guild Wars 2. Revisa rendimientos, materiales y precios actualizados."
+  hreflangAlternates={hreflangAlternates}
+>
+  <Island client:idle lang="es" />
+</Layout>

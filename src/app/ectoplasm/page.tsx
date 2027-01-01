@@ -168,10 +168,23 @@ export default function EctoplasmSalvagePage() {
     </dl>
   );
 
-  // Inversión y Retornos Totales (aplicando 90% a ambos para comparar "vender vs reciclar")
+  // Inversión y Retornos Totales:
+  // 1) Con existencias (90% oportunidad / 90% intercambio)
   const totalInvestment = Math.floor(ectoCount * ectoPrice * COMMON_FACTOR);
   const totalReturns = Math.floor(expectedDust * dustPrice * COMMON_FACTOR);
   const totalProfit = totalReturns - totalInvestment - totalKitCost;
+
+  // 2) Ya tienes los ectos (85% neto en ambos: vender polvo vs vender ectos)
+  const TP_NET_FACTOR = 0.85;
+  const ownedNetProfit =
+    Math.floor(expectedDust * dustPrice * TP_NET_FACTOR) -
+    Math.floor(ectoCount * ectoPrice * TP_NET_FACTOR) -
+    totalKitCost;
+
+  // 3) Al comprar en Trading Post (100% compra / 85% neto tras 15% comisión TP)
+  const tpInvestment = Math.floor(ectoCount * ectoPrice);
+  const tpReturns = Math.floor(expectedDust * dustPrice * TP_NET_FACTOR);
+  const tpProfit = tpReturns - tpInvestment - totalKitCost;
 
   const ectosNeeded = Math.ceil(dustCount / DUST_MULTIPLIER);
   const reverseExpectedDust = ectosNeeded * DUST_MULTIPLIER;
@@ -329,12 +342,35 @@ export default function EctoplasmSalvagePage() {
                   <span className="inline-flex items-center text-sm font-mono text-slate-400">-{formatPrice(totalKitCost)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
-                  <span className="text-xs font-bold uppercase text-slate-500">{t('ectoplasm.calc.profit')}</span>
+                  <span className="text-xs font-bold uppercase text-slate-500">
+                    {t('ectoplasm.calc.profit')} (90% existencias)
+                  </span>
                   <span className={`inline-flex flex-wrap items-center justify-end gap-1 text-xl font-black sm:text-2xl ${totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                     {formatPrice(Math.abs(totalProfit))}
                     {totalProfit < 0 ? ` (${t('ectoplasm.calc.loss')})` : ''}
                   </span>
                 </div>
+                <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
+                  <span className="text-xs font-bold uppercase text-slate-500">
+                    {t('ectoplasm.calc.profit')} (Ya tienes ectos · 85% TP)
+                  </span>
+                  <span className={`inline-flex flex-wrap items-center justify-end gap-1 text-lg font-bold ${ownedNetProfit >= 0 ? 'text-sky-400' : 'text-red-400'}`}>
+                    {formatPrice(Math.abs(ownedNetProfit))}
+                    {ownedNetProfit < 0 ? ` (${t('ectoplasm.calc.loss')})` : ''}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
+                  <span className="text-xs font-bold uppercase text-slate-500">
+                    {t('ectoplasm.calc.profit')} (TP 100% compra / 85% venta)
+                  </span>
+                  <span className={`inline-flex flex-wrap items-center justify-end gap-1 text-lg font-bold ${tpProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {formatPrice(Math.abs(tpProfit))}
+                    {tpProfit < 0 ? ` (${t('ectoplasm.calc.loss')})` : ''}
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-slate-400 pt-1">
+                  Kit: {selectedKit} · Suerte (Essence of Luck) no incluida en el oro.
+                </p>
               </div>
             </div>
 

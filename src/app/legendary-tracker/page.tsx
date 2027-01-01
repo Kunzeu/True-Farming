@@ -43,7 +43,16 @@ import {
 const DEFAULT_ID = 30704; // Twilight
 const MARKED_KEY = 'tf-legendary-marked';
 
-const KIND_ORDER: (LegendaryKind | 'all')[] = ['all', 'weapon', 'armor', 'backpack', 'trinket'];
+const KIND_ORDER: (LegendaryKind | 'all')[] = [
+  'all',
+  'weapon',
+  'armor',
+  'backpack',
+  'trinket',
+  'relic',
+  'rune',
+  'sigil',
+];
 type ArmorWeight = 'all' | 'light' | 'medium' | 'heavy';
 type WeaponSort = 'default' | 'profit';
 
@@ -271,7 +280,10 @@ export default function LegendaryTrackerPage() {
     if (value === 'weapon') return t('legendary.kind.weapon', 'Weapons');
     if (value === 'armor') return t('legendary.kind.armor', 'Armor');
     if (value === 'backpack') return t('legendary.kind.backpack', 'Backpacks');
-    return t('legendary.kind.trinket', 'Trinkets');
+    if (value === 'trinket') return t('legendary.kind.trinket', 'Trinkets');
+    if (value === 'relic') return t('legendary.kind.relic', 'Relics');
+    if (value === 'rune') return t('legendary.kind.rune', 'Runes');
+    return t('legendary.kind.sigil', 'Sigils');
   };
 
   const labels = {
@@ -315,7 +327,7 @@ export default function LegendaryTrackerPage() {
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
             {t(
               'legendary.subtitle',
-              'Weapons, armor, backpacks and trinkets: full crafting tree with live Trading Post prices.'
+              'Weapons, armor, backpacks, trinkets, relics, runes and sigils: full crafting trees with live Trading Post prices.'
             )}
           </p>
         </header>
@@ -464,11 +476,28 @@ export default function LegendaryTrackerPage() {
               </p>
             )}
           </div>
+          {tree && selected && (
+            <div className="mt-3 flex justify-end lg:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  const el = document.getElementById('legendary-result');
+                  if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    el.focus({ preventScroll: true });
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+              >
+                {t('legendary.viewCostAndMaterials', 'Ver coste y materiales')}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Coste total */}
         {tree && selected && (
-          <div className={`${card} mb-4`}>
+          <div id="legendary-result" tabIndex={-1} className={`${card} mb-4 focus:outline-none`}>
             {selected.gen === 3 && selected.kind === 'weapon' && (
               <div className="mb-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5">
                 <div className="flex items-start gap-2">

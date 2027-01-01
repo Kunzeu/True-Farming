@@ -775,14 +775,34 @@ export default function HomePage() {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-gray-300 sm:mt-4 sm:text-base md:text-lg">
                 {t('home.hero.voeSubtitle', "Guild Wars 2's new expansion is here.")}
               </p>
-              <a
-                href="http://guildwars2.go2cloud.org/aff_c?offer_id=28&aff_id=757"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:from-blue-500 hover:to-violet-500 sm:mt-6 sm:px-8 sm:py-3 sm:text-base"
-              >
-                {t('cta.purchaseNow', 'Purchase Now')}
-              </a>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6">
+                <a
+                  href="/salvage/research-notes"
+                  className="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow transition hover:bg-emerald-500"
+                >
+                  {t('pageTitles.researchNotes', 'Research Notes')}
+                </a>
+                <a
+                  href="/farming-routes"
+                  className="inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow transition hover:bg-sky-500"
+                >
+                  {t('dashboard.farms.title', 'Farming Routes')}
+                </a>
+                <a
+                  href="/legendary-tracker"
+                  className="inline-flex items-center rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow transition hover:bg-amber-400"
+                >
+                  {t('nav.legendaryTracker', 'Legendary Tracker')}
+                </a>
+                <a
+                  href="http://guildwars2.go2cloud.org/aff_c?offer_id=28&aff_id=757"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-lg border border-violet-400/40 bg-violet-600/25 px-3.5 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-600/40"
+                >
+                  {t('cta.purchaseNow', 'Purchase Now')}
+                </a>
+              </div>
             </motion.div>
             <Image
               src="/images/backgrounds/GuildWars2.webp"

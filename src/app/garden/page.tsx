@@ -18,9 +18,15 @@ import {
   Copy,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Pencil,
+  Upload,
+  Trash2,
+  Plus,
+  RotateCcw
 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useGW2Items } from '@/hooks/useGW2ItemCache';
 import WikiTooltip from '@/components/ui/WikiTooltip';
@@ -28,6 +34,23 @@ import { GW2Item } from '@/types/gw2';
 
 const JardinesPage = () => {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const isEditor = user?.role === 'admin' || user?.role === 'moderator';
+  const [editMode, setEditMode] = useState(false);
+  const [gardenConfig, setGardenConfig] = useState<{
+    imageOverrides: Record<string, string>;
+    deletedIndices: number[];
+    extraItems: Array<{ id: string; title: string; waypoint: string; image: string; mapId?: number }>;
+  }>({
+    imageOverrides: {},
+    deletedIndices: [],
+    extraItems: [],
+  });
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [newGardenTitle, setNewGardenTitle] = useState('');
+  const [newGardenWaypoint, setNewGardenWaypoint] = useState('');
+  const [newGardenMapId, setNewGardenMapId] = useState('');
+  const [editFeedback, setEditFeedback] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState('introduction');
   const [consortiumSickleData, setConsortiumSickleData] = useState<GW2Item | null>(null);
@@ -45,6 +68,7 @@ const JardinesPage = () => {
   const [list1Copied, setList1Copied] = useState(false);
   const [list2Copied, setList2Copied] = useState(false);
   const [list3Copied, setList3Copied] = useState(false);
+  const [list4Copied, setList4Copied] = useState(false);
   const [mapData, setMapData] = useState<Record<number, { name: string, region_name: string }>>({});
   const [imageModal, setImageModal] = useState<{ isOpen: boolean, currentIndex: number, images: string[] }>({
     isOpen: false,
@@ -337,9 +361,9 @@ const JardinesPage = () => {
   };
 
 
-  // Función para copiar Lista 1
-  const copyList1 = async () => {
-    const list1Waypoints = [
+  // Listas de waypoints divididas en 4 partes iguales (12 waypoints cada una)
+  const waypointLists: string[][] = [
+    [
       '[&BE8BAAA=]',
       '[&BAACAAA=]',
       '[&BOwBAAA=]',
@@ -351,31 +375,12 @@ const JardinesPage = () => {
       '[&BOYAAAA=]',
       '[&BF8CAAA=]',
       '[&BFECAAA=]',
-      '[&BNECAAA=]',
+      '[&BNECAAA=]'
+    ],
+    [
       '[&BFgGAAA=]',
       '[&BMkBAAA=]',
-      '[&BKcBAAA=]'
-    ];
-
-    // Organizar en bloques de 6
-    const blocks = [];
-    for (let i = 0; i < list1Waypoints.length; i += 6) {
-      blocks.push(list1Waypoints.slice(i, i + 6).join(''));
-    }
-    const waypointsWithLineBreaks = blocks.join('\n');
-
-    try {
-      await navigator.clipboard.writeText(waypointsWithLineBreaks);
-      setList1Copied(true);
-      setTimeout(() => setList1Copied(false), 2000);
-    } catch (err) {
-      console.error('Error copying list 1:', err);
-    }
-  };
-
-  // Función para copiar Lista 2
-  const copyList2 = async () => {
-    const list2Waypoints = [
+      '[&BKcBAAA=]',
       '[&BOQAAAA=]',
       '[&BKsAAAA=]',
       '[&BPoAAAA=]',
@@ -384,51 +389,272 @@ const JardinesPage = () => {
       '[&BEABAAA=]',
       '[&BFwAAAA=]',
       '[&BIYHAAA=]',
-      '[&BKYCAAA=]',
+      '[&BKYCAAA=]'
+    ],
+    [
       '[&BOAHAAA=]',
       '[&BA4IAAA=]',
       '[&BFcLAAA=]',
       '[&BF8JAAA=]',
       '[&BM0JAAA=]',
-      '[&BH0JAAA=]'
-    ];
+      '[&BH0JAAA=]',
+      '[&BNwKAAA=]',
+      '[&BCgKAAA=]x2',
+      '[&BJEKAAA=]',
+      '[&BEAKAAA=]',
+      '[&BEMLAAA=]',
+      '[&BBsMAAA=]'
+    ],
+    [
+      '[&BCcMAAA=]',
+      '[&BGQMAAA=]x3',
+      '[&BJ4MAAA=]',
+      '[&BBkNAAA=]x2',
+      '[&BCANAAA=]',
+      '[&BNQMAAA=]',
+      '[&BFUOAAA=]',
+      '[&BNwNAAA=]',
+      '[&BK4OAAA=]x2',
+      '[&BC4EAAA=]',
+      '[&BJEPAAA=]',
+      '[&BB8QAAA=]x3'
+    ]
+  ];
 
+  const copyWaypointList = async (listIndex: number, setCopied: (v: boolean) => void) => {
+    const waypoints = waypointLists[listIndex] ?? [];
     // Organizar en bloques de 6
     const blocks = [];
-    for (let i = 0; i < list2Waypoints.length; i += 6) {
-      blocks.push(list2Waypoints.slice(i, i + 6).join(''));
+    for (let i = 0; i < waypoints.length; i += 6) {
+      blocks.push(waypoints.slice(i, i + 6).join(''));
     }
     const waypointsWithLineBreaks = blocks.join('\n');
 
     try {
       await navigator.clipboard.writeText(waypointsWithLineBreaks);
-      setList2Copied(true);
-      setTimeout(() => setList2Copied(false), 2000);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Error copying list 2:', err);
+      console.error(`Error copying list ${listIndex + 1}:`, err);
     }
   };
 
-  // Función para copiar Lista 3
-  const copyList3 = async () => {
-    const list3Text = '[&BNwKAAA=][&BCgKAAA=]x2[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=][&BCcMAAA=][&BGQMAAA=]x3[&BJ4MAAA=][&BBkNAAA=]x2[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]x2[&BC4EAAA=][&BJEPAAA=][&BB8QAAA=]x3';
+  const copyList1 = () => copyWaypointList(0, setList1Copied);
+  const copyList2 = () => copyWaypointList(1, setList2Copied);
+  const copyList3 = () => copyWaypointList(2, setList3Copied);
+  const copyList4 = () => copyWaypointList(3, setList4Copied);
 
+  // Cargar configuración editable de /garden
+  useEffect(() => {
+    fetch('/api/garden/config', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.config) {
+          setGardenConfig({
+            imageOverrides: data.config.imageOverrides || {},
+            deletedIndices: data.config.deletedIndices || [],
+            extraItems: data.config.extraItems || [],
+          });
+        }
+      })
+      .catch((err) => console.error('Error loading garden config:', err));
+  }, []);
+
+  // Cargar nombres de mapas extra desde la API de GW2 según el idioma
+  useEffect(() => {
+    const extraMapIds = Array.from(
+      new Set(
+        gardenConfig.extraItems
+          .map((item) => item.mapId)
+          .filter((id): id is number => typeof id === 'number' && id > 0 && !mapData[id])
+      )
+    );
+    if (extraMapIds.length === 0) return;
+    fetch(`https://api.guildwars2.com/v2/maps?ids=${extraMapIds.join(',')}&lang=${lang}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((maps: Array<{ id: number; name: string; region_name: string }>) => {
+        if (!Array.isArray(maps) || maps.length === 0) return;
+        setMapData((prev) => {
+          const next = { ...prev };
+          for (const m of maps) {
+            next[m.id] = { name: m.name, region_name: m.region_name };
+          }
+          return next;
+        });
+      })
+      .catch(() => null);
+  }, [gardenConfig.extraItems, lang, mapData]);
+
+  const effectiveGardenImages = gardenImages.map(
+    (src, idx) => gardenConfig.imageOverrides[String(idx)] || src
+  );
+
+  const showEditMessage = (msg: string) => {
+    setEditFeedback(msg);
+    setTimeout(() => setEditFeedback(null), 3000);
+  };
+
+  const saveGardenConfig = async (nextConfig: typeof gardenConfig) => {
+    const res = await fetch('/api/garden/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ config: nextConfig }),
+    });
+    if (!res.ok) {
+      throw new Error('No se pudo guardar la configuración');
+    }
+    setGardenConfig(nextConfig);
+  };
+
+  const uploadGardenImageFile = async (file: File, label?: string): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (label) formData.append('label', label);
+
+    const res = await fetch('/api/garden/images', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.url) {
+      throw new Error(data?.error || 'Error al subir la imagen');
+    }
+    return data.url as string;
+  };
+
+  const deleteGardenImageFile = async (url: string) => {
+    if (!url.startsWith('/images/garden/')) return;
+    await fetch('/api/garden/images', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ url }),
+    }).catch(() => null);
+  };
+
+  const handleReplaceImage = async (index: number, file: File) => {
+    const key = `replace-${index}`;
+    setUploadingKey(key);
     try {
-      await navigator.clipboard.writeText(list3Text);
-      setList3Copied(true);
-      setTimeout(() => setList3Copied(false), 2000);
+      const prevOverride = gardenConfig.imageOverrides[String(index)];
+      const url = await uploadGardenImageFile(file, `garden-${index + 1}`);
+      const nextConfig = {
+        ...gardenConfig,
+        imageOverrides: { ...gardenConfig.imageOverrides, [String(index)]: url },
+        deletedIndices: gardenConfig.deletedIndices.filter((i) => i !== index),
+      };
+      await saveGardenConfig(nextConfig);
+      if (prevOverride && prevOverride !== url) {
+        await deleteGardenImageFile(prevOverride);
+      }
+      showEditMessage(`Imagen #${index + 1} actualizada`);
     } catch (err) {
-      console.error('Error copying list 3:', err);
+      showEditMessage(err instanceof Error ? err.message : 'Error al subir imagen');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const handleDeleteImage = async (index: number) => {
+    const key = `delete-${index}`;
+    setUploadingKey(key);
+    try {
+      const prevOverride = gardenConfig.imageOverrides[String(index)];
+      const nextOverrides = { ...gardenConfig.imageOverrides };
+      delete nextOverrides[String(index)];
+      const nextDeleted = gardenConfig.deletedIndices.includes(index)
+        ? gardenConfig.deletedIndices
+        : [...gardenConfig.deletedIndices, index];
+
+      await saveGardenConfig({
+        ...gardenConfig,
+        imageOverrides: nextOverrides,
+        deletedIndices: nextDeleted,
+      });
+      if (prevOverride) {
+        await deleteGardenImageFile(prevOverride);
+      }
+      showEditMessage(`Imagen #${index + 1} eliminada`);
+    } catch (err) {
+      showEditMessage(err instanceof Error ? err.message : 'Error al eliminar imagen');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const handleRestoreImage = async (index: number) => {
+    setUploadingKey(`restore-${index}`);
+    try {
+      await saveGardenConfig({
+        ...gardenConfig,
+        deletedIndices: gardenConfig.deletedIndices.filter((i) => i !== index),
+      });
+      showEditMessage(`Imagen #${index + 1} restaurada`);
+    } catch (err) {
+      showEditMessage(err instanceof Error ? err.message : 'Error al restaurar imagen');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const handleAddExtraGarden = async (file: File) => {
+    setUploadingKey('add-extra');
+    try {
+      const url = await uploadGardenImageFile(file, newGardenTitle || 'garden-extra');
+      const parsedMapId = Number(newGardenMapId.trim());
+      const newItem = {
+        id: `extra-${Date.now()}`,
+        title: newGardenTitle.trim() || 'Nuevo Jardín',
+        waypoint: newGardenWaypoint.trim(),
+        image: url,
+        ...(Number.isInteger(parsedMapId) && parsedMapId > 0 ? { mapId: parsedMapId } : {}),
+      };
+      await saveGardenConfig({
+        ...gardenConfig,
+        extraItems: [...gardenConfig.extraItems, newItem],
+      });
+      setNewGardenTitle('');
+      setNewGardenWaypoint('');
+      setNewGardenMapId('');
+      showEditMessage('Nueva imagen agregada a /garden');
+    } catch (err) {
+      showEditMessage(err instanceof Error ? err.message : 'Error al agregar imagen');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const handleDeleteExtraGarden = async (id: string, imageUrl: string) => {
+    setUploadingKey(`extra-${id}`);
+    try {
+      await saveGardenConfig({
+        ...gardenConfig,
+        extraItems: gardenConfig.extraItems.filter((item) => item.id !== id),
+      });
+      await deleteGardenImageFile(imageUrl);
+      showEditMessage('Imagen eliminada');
+    } catch (err) {
+      showEditMessage(err instanceof Error ? err.message : 'Error al eliminar');
+    } finally {
+      setUploadingKey(null);
     }
   };
 
   // Función para abrir el modal de imágenes
   const openImageModal = (imageSrc: string, allImages: string[]) => {
-    const currentIndex = allImages.findIndex(img => img === imageSrc);
+    const resolvedAll = allImages.map((img) => {
+      const idx = gardenImages.indexOf(img);
+      return idx >= 0 ? effectiveGardenImages[idx] : img;
+    });
+    const idx = gardenImages.indexOf(imageSrc);
+    const resolvedSrc = idx >= 0 ? effectiveGardenImages[idx] : imageSrc;
+    const currentIndex = resolvedAll.findIndex(img => img === resolvedSrc);
     setImageModal({
       isOpen: true,
       currentIndex: currentIndex >= 0 ? currentIndex : 0,
-      images: allImages
+      images: resolvedAll
     });
   };
 
@@ -519,6 +745,28 @@ const JardinesPage = () => {
             <p className="text-xl text-gray-300 max-w-3xl mx-auto">
               {t('gardenPage.subtitle')}
             </p>
+            {isEditor && (
+              <div className="mt-5 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !editMode;
+                    setEditMode(next);
+                    if (next) {
+                      document.getElementById('locations')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    editMode
+                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                      : 'bg-slate-700 text-white hover:bg-slate-600 border border-slate-600'
+                  }`}
+                >
+                  <Pencil className="w-4 h-4" />
+                  {editMode ? 'Cerrar modo edición' : 'Editar /garden (Admin/Mod)'}
+                </button>
+              </div>
+            )}
           </motion.div>
 
           {/* Layout Principal */}
@@ -1139,7 +1387,7 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BE8BAAA=][&BAACAAA=][&BOwBAAA=][&BMcDAAA=][&BN4AAAA=][&BB0CAAA=][&BHgCAAA=][&BMAAAAA=][&BOYAAAA=][&BF8CAAA=][&BFECAAA=][&BNECAAA=][&BFgGAAA=][&BMkBAAA=][&BKcBAAA=]
+                          [&BE8BAAA=][&BAACAAA=][&BOwBAAA=][&BMcDAAA=][&BN4AAAA=][&BB0CAAA=][&BHgCAAA=][&BMAAAAA=][&BOYAAAA=][&BF8CAAA=][&BFECAAA=][&BNECAAA=]
                         </div>
                       </div>
                     </div>
@@ -1165,7 +1413,7 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BOQAAAA=][&BKsAAAA=][&BPoAAAA=][&BBIAAAA=][&BEIAAAA=][&BEABAAA=][&BFwAAAA=][&BIYHAAA=][&BKYCAAA=][&BOAHAAA=][&BA4IAAA=][&BFcLAAA=][&BF8JAAA=][&BM0JAAA=][&BH0JAAA=]
+                          [&BFgGAAA=][&BMkBAAA=][&BKcBAAA=][&BOQAAAA=][&BKsAAAA=][&BPoAAAA=][&BBIAAAA=][&BEIAAAA=][&BEABAAA=][&BFwAAAA=][&BIYHAAA=][&BKYCAAA=]
                         </div>
                       </div>
                     </div>
@@ -1191,7 +1439,33 @@ const JardinesPage = () => {
                       </div>
                       <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
                         <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
-                          [&BNwKAAA=][&BCgKAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=][&BCcMAAA=][&BGQMAAA=]<span className="text-red-400 font-bold">x3</span>[&BJ4MAAA=][&BBkNAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BC4EAAA=][&BJEPAAA=]
+                          [&BOAHAAA=][&BA4IAAA=][&BFcLAAA=][&BF8JAAA=][&BM0JAAA=][&BH0JAAA=][&BNwKAAA=][&BCgKAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BJEKAAA=][&BEAKAAA=][&BEMLAAA=][&BBsMAAA=]
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Cuarta Lista */}
+                    <div>
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600/20 border border-amber-500/30 rounded-full">
+                            <div className="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></div>
+                            <span className="text-amber-300 font-semibold text-sm">
+                              {t('gardenPage.sections.waypoints.chat4')}
+                            </span>
+                          </div>
+                          <button
+                            onClick={copyList4}
+                            className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm rounded-lg transition-colors"
+                          >
+                            <Copy className="w-4 h-4" />
+                            {list4Copied ? t('gardenPage.sections.waypoints.listCopied') : t('gardenPage.sections.waypoints.copyList')}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="bg-slate-700/50 rounded-lg p-4 border border-slate-600/50">
+                        <div className="text-gray-300 text-lg font-mono break-all leading-relaxed">
+                          [&BCcMAAA=][&BGQMAAA=]<span className="text-red-400 font-bold">x3</span>[&BJ4MAAA=][&BBkNAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BCANAAA=][&BNQMAAA=][&BFUOAAA=][&BNwNAAA=][&BK4OAAA=]<span className="text-yellow-400 font-bold">x2</span>[&BC4EAAA=][&BJEPAAA=][&BB8QAAA=]<span className="text-red-400 font-bold">x3</span>
                         </div>
                       </div>
                     </div>
@@ -1207,10 +1481,200 @@ const JardinesPage = () => {
                   transition={{ delay: 0.8 }}
                   className="bg-slate-800/30 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8 max-w-6xl mx-auto"
                 >
-                  <h2 className="text-3xl font-bold text-white mb-8 flex items-center">
-                    <MapPin className="w-8 h-8 text-emerald-400 mr-3" />
-                    {t('gardenPage.sections.locations.title')}
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+                    <h2 className="text-3xl font-bold text-white flex items-center">
+                      <MapPin className="w-8 h-8 text-emerald-400 mr-3" />
+                      {t('gardenPage.sections.locations.title')}
+                    </h2>
+                    {isEditor && (
+                      <button
+                        type="button"
+                        onClick={() => setEditMode((prev) => !prev)}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          editMode
+                            ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                            : 'bg-slate-700 text-white hover:bg-slate-600 border border-slate-600'
+                        }`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                        {editMode ? 'Cerrar modo edición' : 'Editar /garden (Admin/Mod)'}
+                      </button>
+                    )}
+                  </div>
+
+                  {editFeedback && (
+                    <div className="mb-6 px-4 py-3 rounded-lg bg-emerald-900/40 border border-emerald-500/40 text-emerald-200 text-sm">
+                      {editFeedback}
+                    </div>
+                  )}
+
+                  {isEditor && editMode && (
+                    <div className="mb-8 space-y-6 bg-slate-900/70 border border-amber-500/40 rounded-xl p-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-amber-300 mb-3 flex items-center gap-2">
+                          <Plus className="w-5 h-5" />
+                          Subir nueva imagen de jardín
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <input
+                            type="text"
+                            value={newGardenTitle}
+                            onChange={(e) => setNewGardenTitle(e.target.value)}
+                            placeholder="Título / Mapa (ej. Lion's Arch)"
+                            className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
+                          />
+                          <input
+                            type="number"
+                            value={newGardenMapId}
+                            onChange={(e) => setNewGardenMapId(e.target.value)}
+                            placeholder="Map ID opcional (ej. 50)"
+                            className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
+                          />
+                          <input
+                            type="text"
+                            value={newGardenWaypoint}
+                            onChange={(e) => setNewGardenWaypoint(e.target.value)}
+                            placeholder="Waypoint opcional (ej. [&B...=])"
+                            className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm font-mono"
+                          />
+                          <label className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium cursor-pointer transition-colors">
+                            <Upload className="w-4 h-4" />
+                            {uploadingKey === 'add-extra' ? 'Subiendo...' : 'Seleccionar y subir'}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif"
+                              className="hidden"
+                              disabled={uploadingKey === 'add-extra'}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleAddExtraGarden(file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h3 className="text-lg font-semibold text-white mb-3">
+                          Gestionar imágenes existentes ({gardenImages.length})
+                        </h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-96 overflow-y-auto pr-1">
+                          {effectiveGardenImages.map((src, idx) => {
+                            const isDeleted = gardenConfig.deletedIndices.includes(idx);
+                            return (
+                              <div
+                                key={`${idx}-${src}`}
+                                className={`rounded-lg border p-2 bg-slate-800/80 ${
+                                  isDeleted ? 'border-red-500/50 opacity-60' : 'border-slate-700'
+                                }`}
+                              >
+                                <div className="relative h-24 w-full mb-2 rounded overflow-hidden bg-slate-900">
+                                  <img src={src} alt={`Garden ${idx + 1}`} className="w-full h-full object-cover" />
+                                  <span className="absolute top-1 left-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-black/70 text-white">
+                                    #{idx + 1}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <label className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs cursor-pointer">
+                                    <Upload className="w-3 h-3" />
+                                    {uploadingKey === `replace-${idx}` ? '...' : 'Subir'}
+                                    <input
+                                      type="file"
+                                      accept="image/jpeg,image/png,image/webp,image/gif"
+                                      className="hidden"
+                                      disabled={uploadingKey !== null}
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) handleReplaceImage(idx, file);
+                                        e.target.value = '';
+                                      }}
+                                    />
+                                  </label>
+                                  {isDeleted ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRestoreImage(idx)}
+                                      disabled={uploadingKey !== null}
+                                      className="inline-flex items-center justify-center p-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs"
+                                      title="Restaurar imagen"
+                                    >
+                                      <RotateCcw className="w-3 h-3" />
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteImage(idx)}
+                                      disabled={uploadingKey !== null}
+                                      className="inline-flex items-center justify-center p-1.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs"
+                                      title="Eliminar imagen"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {gardenConfig.extraItems.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-8">
+                      {gardenConfig.extraItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="bg-slate-800/70 rounded-lg p-6 border border-slate-700/50 hover:border-emerald-500/50 transition-all duration-300 relative"
+                        >
+                          {isEditor && editMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExtraGarden(item.id, item.image)}
+                              disabled={uploadingKey !== null}
+                              className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white shadow"
+                              title="Eliminar imagen"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          <h3 className="text-xl font-bold text-white mb-4 text-center">
+                            {item.mapId && mapData[item.mapId]?.name ? mapData[item.mapId].name : item.title}
+                          </h3>
+                          <div
+                            className="relative h-64 mb-4 rounded-lg overflow-hidden cursor-pointer group"
+                            onClick={() => openImageModal(item.image, [...effectiveGardenImages, ...gardenConfig.extraItems.map((x) => x.image)])}
+                          >
+                            <Image
+                              src={item.image}
+                              alt={item.title}
+                              fill
+                              className="object-cover group-hover:scale-105 transition-transform duration-300"
+                              unoptimized
+                            />
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="opacity-0 group-hover:opacity-100 text-white text-sm font-medium bg-black/50 px-3 py-1 rounded">
+                                {t('gardenPage.sections.locations.clickToZoom')}
+                              </span>
+                            </div>
+                          </div>
+                          {item.waypoint && (
+                            <div className="flex items-center justify-between bg-slate-700/50 rounded-lg p-3">
+                              <code className="text-emerald-400 font-mono text-sm">{item.waypoint}</code>
+                              <button
+                                onClick={() => copyWaypoint(item.waypoint)}
+                                className="flex items-center gap-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm rounded transition-colors"
+                              >
+                                <Copy className="w-3 h-3" />
+                                {copiedWaypoint === item.waypoint ? t('gardenPage.sections.locations.copied') : t('gardenPage.sections.locations.copy')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="bg-emerald-900/20 border border-emerald-700/30 rounded-lg p-6 mb-8">
                     <p className="text-gray-300 text-lg leading-relaxed">

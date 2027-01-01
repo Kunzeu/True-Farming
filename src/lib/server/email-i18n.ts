@@ -6,7 +6,7 @@ import fr from '@/i18n/messages/fr.json';
 
 export type EmailLocale = 'en' | 'es' | 'de' | 'fr';
 
-const MESSAGES: Record<EmailLocale, Record<string, string>> = {
+const MESSAGES: Record<EmailLocale, Record<string, unknown>> = {
   en,
   es,
   de,

@@ -12,7 +12,7 @@ import { useApiStatus } from '@/hooks/useApiStatus';
 import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
-import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { useAccountGw2, AccountGw2Provider } from '@/hooks/useAccountGw2';
 import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchWalletFromBrowser } from '@/lib/gw2-client-account-data';
 import { GW2_CACHE_TTL, writeSessionCache, readSessionCache } from '@/lib/gw2-client-cache';
@@ -186,7 +186,7 @@ const WalletPage = () => {
           setCustomOrder([...importantCurrencyIds]);
         }
       }
-    } catch (e) {
+    } catch {
       setCustomOrder([...importantCurrencyIds]);
     }
     setOrderLoaded(true);
@@ -196,7 +196,9 @@ const WalletPage = () => {
     setCustomOrder(newOrder);
     try {
       localStorage.setItem('tf_wallet_custom_order', JSON.stringify(newOrder));
-    } catch (e) {}
+    } catch {
+      /* ignore */
+    }
   };
 
   const displayOrder = useMemo(() => {
@@ -406,4 +408,10 @@ const WalletPage = () => {
   );
 };
 
-export default WalletPage;
+export default function WalletPageWithProvider() {
+  return (
+    <AccountGw2Provider>
+      <WalletPage />
+    </AccountGw2Provider>
+  );
+}

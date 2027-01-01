@@ -7,8 +7,22 @@ const lang =
   langCookie === 'de' || langCookie === 'es' || langCookie === 'fr' || langCookie === 'en'
     ? langCookie
     : 'en';
+
+const hreflangAlternates = [
+  { lang: 'en', href: 'https://www.true-farming.com/salvage/research-notes' },
+  { lang: 'es', href: 'https://www.true-farming.com/es/salvage/research-notes' },
+  { lang: 'de', href: 'https://www.true-farming.com/de/salvage/research-notes' },
+  { lang: 'fr', href: 'https://www.true-farming.com/fr/salvage/research-notes' },
+  { lang: 'x-default', href: 'https://www.true-farming.com/salvage/research-notes' },
+];
 ---
 
-<Layout showNav={true} title={"Salvage / Research Notes - True Farming"} description={"True Farming - Guild Wars 2 tools for farming routes, salvage, festivals, legendary tracker and more."}>
+<Layout
+  lang="en"
+  showNav={true}
+  title="GW2 Research Notes Calculator – Cheapest vs Fastest Methods | True Farming"
+  description="Compare crafting and buying costs for your GW2 Research Notes target. Check note yields, required materials and the price used for each recipe."
+  hreflangAlternates={hreflangAlternates}
+>
   <Island client:idle lang={lang} />
 </Layout>

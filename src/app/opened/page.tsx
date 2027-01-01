@@ -206,6 +206,45 @@ export default function OpenedPage() {
               </Link>
             </motion.div>
 
+            {/* Heavy Loot Bag */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.25 }}
+              className="group">
+              <Link href="/opened/heavy-loot-bag">
+                <div className="bg-gradient-to-br from-rose-500/20 to-rose-600/20 backdrop-blur-sm rounded-xl p-6 border border-rose-500/30 hover:scale-105 transition-all duration-300 cursor-pointer">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-rose-500/20 to-rose-600/20 rounded-lg flex items-center justify-center border border-rose-500/30 overflow-hidden">
+                      <Image
+                        src="https://render.guildwars2.com/file/4F59C8181301980D7AD27E5172D73F3306F55689/63129.png"
+                        alt={t('pageTitles.heavyLootBag', 'Heavy Loot Bag (WvW)')}
+                        width={40}
+                        height={40}
+                        className="w-10 h-10 object-contain"
+                      />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-rose-400 group-hover:text-white transition-colors">
+                        {t('pageTitles.heavyLootBag', 'Heavy Loot Bag (WvW)')}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between">
+                    <span className="text-sm font-medium text-rose-400 group-hover:text-white transition-colors">
+                      {t('salvagePage.explore', 'Explorar')}
+                    </span>
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-rose-500/20 to-rose-600/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+
             {/* Astral Fluctuating Mass */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}

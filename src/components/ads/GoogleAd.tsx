@@ -101,15 +101,23 @@ export default function GoogleAd({
   }
 
   return (
-    <ins
-      ref={adRef}
-      className={`adsbygoogle ${className}`}
-      style={{ display: 'block', minHeight: adStyle?.height ? undefined : '90px', ...adStyle }}
-      data-ad-client="ca-pub-2746156864243335"
-      data-ad-slot={adSlot}
-      data-ad-format={adFormat}
-      data-full-width-responsive="true"
-      data-ad-safe="true"
-    />
+    <div className="w-full max-w-full overflow-hidden">
+      <ins
+        ref={adRef}
+        className={`adsbygoogle ${className}`}
+        style={{
+          display: 'block',
+          width: '100%',
+          maxWidth: '100%',
+          minHeight: adStyle?.height ? undefined : '90px',
+          ...adStyle,
+        }}
+        data-ad-client="ca-pub-2746156864243335"
+        data-ad-slot={adSlot}
+        data-ad-format={adFormat}
+        data-full-width-responsive="true"
+        data-ad-safe="true"
+      />
+    </div>
   );
 }

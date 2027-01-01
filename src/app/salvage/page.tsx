@@ -95,30 +95,6 @@ export default function SalvagePage() {
       textColor: 'text-orange-400',
       features: [t('salvagePage.features.boxValue', 'Box value analysis'), t('salvagePage.features.marketPrices', 'Market price comparison'), t('salvagePage.features.openOrSell', 'Open or sell decision')],
       href: '/orrian-jewelry-box'
-    },
-    {
-      id: 'salvageables' as SalvageSection,
-      name: t('salvagePage.salvageables', 'Salvageables'),
-      description: t('salvagePage.salveageablesDesc', 'Items that can be salvaged'),
-      icon: Package,
-      color: 'blue',
-      bgGradient: 'from-blue-500/20 to-blue-600/20',
-      borderColor: 'border-blue-500/30',
-      textColor: 'text-blue-400',
-      features: [t('salvagePage.features.equipment', 'Equipment of different rarities'), t('salvagePage.features.weapons', 'Weapons and armor'), t('salvagePage.features.accessories', 'Accessories and trinkets')],
-      href: '/salvage/salvageables'
-    },
-    {
-      id: 'luck-calculator' as SalvageSection,
-      name: t('salvagePage.luckCalculator', 'Luck Calculator'),
-      description: t('salvagePage.luckCalculatorDesc', 'Luck cost calculator'),
-      icon: Star,
-      color: 'yellow',
-      bgGradient: 'from-yellow-500/20 to-yellow-600/20',
-      borderColor: 'border-yellow-500/30',
-      textColor: 'text-yellow-400',
-      features: [t('salvagePage.features.costPer1000', 'Cost per 1000 luck'), t('salvagePage.features.efficiency', 'Efficiency of different kits'), t('salvagePage.features.profitability', 'Profitability comparison')],
-      href: '/salvage/luck-calculator'
     }
   ];
 
