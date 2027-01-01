@@ -53,6 +53,8 @@ export default function DailyRoutine() {
   const [sortBy, setSortBy] = useState<'name' | 'time' | 'gold' | 'expansion' | 'spiritShards' | 'karma' | 'riftEssences' | 'imperialFavor'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [showFilters, setShowFilters] = useState(false);
+  const [maxDuration, setMaxDuration] = useState<number | null>(null);
+  const [soloFilter, setSoloFilter] = useState<'all' | 'solo' | 'squad'>('all');
   const [isMobile, setIsMobile] = useState(false);
 
   // Función para formatear oro correctamente
@@ -213,6 +215,21 @@ export default function DailyRoutine() {
         }
       }
       
+      // Filtro por duración máxima
+      if (maxDuration !== null) {
+        const mins = parseTimeToMinutes(farm.estimatedTime);
+        if (mins <= 0 || mins > maxDuration) return false;
+      }
+
+      // Filtro por modalidad (Solo vs Escuadrón)
+      if (soloFilter !== 'all') {
+        const isSolo =
+          Boolean((farm as FarmItem & { isSolo?: boolean }).isSolo) ||
+          /\bsolo\b/i.test(`${farm.name} ${farm.description ?? ''}`);
+        if (soloFilter === 'solo' && !isSolo) return false;
+        if (soloFilter === 'squad' && isSolo) return false;
+      }
+
       return true;
     });
 
@@ -305,7 +322,7 @@ export default function DailyRoutine() {
     });
 
     return filtered;
-  }, [farms, searchTerm, selectedExpansions, sortBy, sortOrder, parseGoldToCopper]);
+  }, [farms, searchTerm, selectedExpansions, maxDuration, soloFilter, sortBy, sortOrder, parseGoldToCopper]);
 
   // Funciones de manejo de filtros
   const toggleExpansionFilter = (expansion: string) => {
@@ -638,15 +655,60 @@ export default function DailyRoutine() {
                       <span className="capitalize">{expansion}</span>
                     </button>
                   ))}
-                  {(searchTerm || selectedExpansions.size > 0) && (
+                  {(searchTerm || selectedExpansions.size > 0 || maxDuration !== null || soloFilter !== 'all') && (
                     <button
-                      onClick={clearAllFilters}
+                      onClick={() => {
+                        clearAllFilters();
+                        setMaxDuration(null);
+                        setSoloFilter('all');
+                      }}
                       className="flex items-center gap-1 px-3 py-1.5 bg-red-500/20 border border-red-500/50 text-red-400 rounded-lg text-sm hover:bg-red-500/30 transition-colors"
                     >
                       <X className="w-3 h-3" />
                       {t('dailyRoutine.clearAll', 'Clear all')}
                     </button>
                   )}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-700/60 pt-3">
+                  <span className="text-xs font-semibold text-gray-400 mr-1">Duración:</span>
+                  {[
+                    { label: 'Todas', value: null },
+                    { label: '45 min', value: 45 },
+                    { label: '1 h', value: 60 },
+                    { label: '1h 30m', value: 90 },
+                  ].map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => setMaxDuration(opt.value)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                        maxDuration === opt.value
+                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                          : 'bg-gray-700/50 border-gray-600 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  <span className="text-xs font-semibold text-gray-400 ml-2 mr-1">Modalidad:</span>
+                  {[
+                    { label: 'Todas', value: 'all' as const },
+                    { label: 'Solo', value: 'solo' as const },
+                    { label: 'Escuadrón', value: 'squad' as const },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSoloFilter(opt.value)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                        soloFilter === opt.value
+                          ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                          : 'bg-gray-700/50 border-gray-600 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </motion.div>
             )}

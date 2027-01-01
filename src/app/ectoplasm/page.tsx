@@ -174,8 +174,14 @@ export default function EctoplasmSalvagePage() {
   const totalReturns = Math.floor(expectedDust * dustPrice * COMMON_FACTOR);
   const totalProfit = totalReturns - totalInvestment - totalKitCost;
 
-  // 2) Al comprar en Trading Post (100% compra / 85% neto tras 15% comisión TP)
+  // 2) Ya tienes los ectos (85% neto en ambos: vender polvo vs vender ectos)
   const TP_NET_FACTOR = 0.85;
+  const ownedNetProfit =
+    Math.floor(expectedDust * dustPrice * TP_NET_FACTOR) -
+    Math.floor(ectoCount * ectoPrice * TP_NET_FACTOR) -
+    totalKitCost;
+
+  // 3) Al comprar en Trading Post (100% compra / 85% neto tras 15% comisión TP)
   const tpInvestment = Math.floor(ectoCount * ectoPrice);
   const tpReturns = Math.floor(expectedDust * dustPrice * TP_NET_FACTOR);
   const tpProfit = tpReturns - tpInvestment - totalKitCost;
@@ -342,6 +348,15 @@ export default function EctoplasmSalvagePage() {
                   <span className={`inline-flex flex-wrap items-center justify-end gap-1 text-xl font-black sm:text-2xl ${totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                     {formatPrice(Math.abs(totalProfit))}
                     {totalProfit < 0 ? ` (${t('ectoplasm.calc.loss')})` : ''}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
+                  <span className="text-xs font-bold uppercase text-slate-500">
+                    {t('ectoplasm.calc.profit')} (Ya tienes ectos · 85% TP)
+                  </span>
+                  <span className={`inline-flex flex-wrap items-center justify-end gap-1 text-lg font-bold ${ownedNetProfit >= 0 ? 'text-sky-400' : 'text-red-400'}`}>
+                    {formatPrice(Math.abs(ownedNetProfit))}
+                    {ownedNetProfit < 0 ? ` (${t('ectoplasm.calc.loss')})` : ''}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
