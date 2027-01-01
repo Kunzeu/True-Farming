@@ -7,7 +7,7 @@ import SalvageCurrency from '@/components/salvage/SalvageCurrency';
 import WikiItemLink from '@/components/ui/WikiItemLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
-import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { useAccountGw2, AccountGw2Provider } from '@/hooks/useAccountGw2';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { getMiniatureCatalog, getMiniaturePrices, getMiniatureProgress, getUnlockedMiniatures } from '@/lib/gw2-api';
 import type { GW2Miniature } from '@/lib/gw2-api';
@@ -16,7 +16,7 @@ import type { GW2Price } from '@/types/gw2';
 type SortOrder = 'name' | 'buyAsc' | 'buyDesc' | 'sellAsc' | 'sellDesc';
 type CollectionFilter = 'all' | 'locked';
 
-export default function MiniaturesPage() {
+function MiniaturesPage() {
   const { t, lang } = useI18n();
   const { user, isLoading: authLoading } = useAuth();
   const { apiKey, summary, loading: accountLoading } = useAccountGw2();
@@ -254,5 +254,14 @@ export default function MiniaturesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+
+export default function MiniaturesPageWithProvider() {
+  return (
+    <AccountGw2Provider>
+      <MiniaturesPage />
+    </AccountGw2Provider>
   );
 }

@@ -11,7 +11,7 @@ import { useApiStatus } from '@/hooks/useApiStatus';
 import AccountLayout from '@/components/account/AccountLayout';
 import AccountNoApiKeyBanner from '@/components/account/AccountNoApiKeyBanner';
 import AccountRefreshingIndicator from '@/components/account/AccountRefreshingIndicator';
-import { useAccountGw2 } from '@/hooks/useAccountGw2';
+import { useAccountGw2, AccountGw2Provider } from '@/hooks/useAccountGw2';
 import { gw2KeyTag } from '@/lib/gw2-client-api';
 import { fetchMaterialsFromBrowser, enrichMaterialPrices } from '@/lib/gw2-client-account-data';
 import type { MaterialStorageData } from '@/lib/gw2-client-account-data';
@@ -316,4 +316,10 @@ const StoragePage = () => {
   );
 };
 
-export default StoragePage;
+export default function StoragePageWithProvider() {
+  return (
+    <AccountGw2Provider>
+      <StoragePage />
+    </AccountGw2Provider>
+  );
+}
