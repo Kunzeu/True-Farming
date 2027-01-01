@@ -655,7 +655,7 @@ export async function fetchCharactersEnrichedFromBrowser(
   ];
   
   const specs = specIds.length > 0 
-    ? await fetchGw2ByIds<{ id: number; name: string; icon?: string; elite?: boolean }>('specializations', specIds, `&lang=${lang}`) 
+    ? await fetchGw2ByIds<{ id: number; name: string; icon?: string; elite?: boolean }>('specializations' as never, specIds, `&lang=${lang}`) 
     : [];
   const specMap = new Map(specs.map((s) => [s.id, s]));
 
