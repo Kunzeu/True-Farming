@@ -476,11 +476,28 @@ export default function LegendaryTrackerPage() {
               </p>
             )}
           </div>
+          {tree && selected && (
+            <div className="mt-3 flex justify-end lg:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  const el = document.getElementById('legendary-result');
+                  if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    el.focus({ preventScroll: true });
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+              >
+                {t('legendary.viewCostAndMaterials', 'Ver coste y materiales')}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Coste total */}
         {tree && selected && (
-          <div className={`${card} mb-4`}>
+          <div id="legendary-result" tabIndex={-1} className={`${card} mb-4 focus:outline-none`}>
             {selected.gen === 3 && selected.kind === 'weapon' && (
               <div className="mb-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5">
                 <div className="flex items-start gap-2">

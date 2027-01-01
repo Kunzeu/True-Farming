@@ -1,0 +1,22 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Island from '@/islands/salvage__research-notes';
+
+const hreflangAlternates = [
+  { lang: 'en', href: 'https://www.true-farming.com/salvage/research-notes' },
+  { lang: 'es', href: 'https://www.true-farming.com/es/salvage/research-notes' },
+  { lang: 'de', href: 'https://www.true-farming.com/de/salvage/research-notes' },
+  { lang: 'fr', href: 'https://www.true-farming.com/fr/salvage/research-notes' },
+  { lang: 'x-default', href: 'https://www.true-farming.com/salvage/research-notes' },
+];
+---
+
+<Layout
+  lang="de"
+  showNav={true}
+  title="GW2 Forschungsnotizen-Rechner – Kosten und Rezepte vergleichen | True Farming"
+  description="Vergleiche Herstellungs- und Kaufkosten für dein Ziel an Forschungsnotizen in Guild Wars 2. Prüfe Erträge, Materialien und aktuelle Handelsposten-Preise."
+  hreflangAlternates={hreflangAlternates}
+>
+  <Island client:idle lang="de" />
+</Layout>

@@ -363,9 +363,13 @@ export default function DailyRoutine() {
     return currencies;
   }, []);
 
-  // Debug: ver farms seleccionados
+  // Debug: ver farms seleccionados (excluir actividades inactivas de los totales de hoy)
   const selectedFarmsData = Array.from(selectedFarms).map(id => farms.find(farm => farm.id === id)).filter(Boolean) as FarmItem[];
-  const totalEstimatedTime = selectedFarmsData
+  const activeSelectedFarmsData = selectedFarmsData.filter((farm) => {
+    const f = farm as FarmItem & { status?: string; isActive?: boolean; available?: boolean };
+    return f.status !== 'inactive' && f.isActive !== false && f.available !== false;
+  });
+  const totalEstimatedTime = activeSelectedFarmsData
     .reduce((total, farm) => {
       const timeInMinutes = parseTimeToMinutes(farm.estimatedTime);
       return total + timeInMinutes;
@@ -375,7 +379,7 @@ export default function DailyRoutine() {
   const currencyTotals = useMemo(() => {
     const totals: Record<string, number> = {};
     
-    selectedFarmsData.forEach(farm => {
+    activeSelectedFarmsData.forEach(farm => {
       const currencies = getAllCurrencies(farm);
       currencies.forEach(({ currency, value }) => {
         if (!totals[currency]) totals[currency] = 0;
@@ -392,7 +396,7 @@ export default function DailyRoutine() {
     });
     
     return totals;
-  }, [selectedFarmsData, getAllCurrencies, parseGoldToCopper]);
+  }, [activeSelectedFarmsData, getAllCurrencies, parseGoldToCopper]);
 
   // Note: totalEstimatedGold and totalSpiritShards are now accessed through currencyTotals directly
 

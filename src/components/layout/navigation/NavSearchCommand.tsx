@@ -13,6 +13,12 @@ interface NavSearchCommandProps {
   items: NavItem[];
 }
 
+const normalizeSearchText = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 export default function NavSearchCommand({ items }: NavSearchCommandProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -20,11 +26,11 @@ export default function NavSearchCommand({ items }: NavSearchCommandProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const results = useMemo(() => {
-    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = normalizeSearchText(query.trim()).split(/\s+/).filter(Boolean);
     if (!tokens.length) return [];
     return items
       .filter((item) => {
-        const hay = `${item.label} ${(item.keywords ?? []).join(' ')}`.toLowerCase();
+        const hay = normalizeSearchText(`${item.label} ${(item.keywords ?? []).join(' ')}`);
         return tokens.every((token) => hay.includes(token));
       })
       .slice(0, 12);

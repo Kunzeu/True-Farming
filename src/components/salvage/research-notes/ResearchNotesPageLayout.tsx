@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, FileText, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
@@ -51,6 +52,62 @@ export default function ResearchNotesPageLayout({
     }
     return best;
   }, null);
+
+  const [targetNotes, setTargetNotes] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1000;
+    const saved = Number(localStorage.getItem('tf_rn_target'));
+    return Number.isFinite(saved) && saved >= 0 ? saved : 1000;
+  });
+  const [ownedNotes, setOwnedNotes] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    const saved = Number(localStorage.getItem('tf_rn_owned'));
+    return Number.isFinite(saved) && saved >= 0 ? saved : 0;
+  });
+  const [plannerCopied, setPlannerCopied] = useState<boolean>(false);
+
+  const missingNotes = Math.max(0, targetNotes - ownedNotes);
+  const bestItemData = useMemo(() => {
+    if (!bestItem) return null;
+    const costPerNoteCopper = bestItem.pricePerNote || 0;
+    const avgNotes = Number((bestItem.item as { avgNotes?: number | string }).avgNotes) || 5.1;
+    const craftsNeeded = missingNotes > 0 ? Math.ceil(missingNotes / avgNotes) : 0;
+    const expectedNotes = Math.round(craftsNeeded * avgNotes * 10) / 10;
+    const totalCostCopper = Math.round(missingNotes * costPerNoteCopper);
+    return {
+      costPerNoteCopper,
+      avgNotes,
+      craftsNeeded,
+      expectedNotes,
+      totalCostCopper,
+    };
+  }, [bestItem, missingNotes]);
+
+  const fixedRecipesNeeded = missingNotes > 0 ? Math.ceil(missingNotes / 150) : 0;
+  const fixedTotalNotes = fixedRecipesNeeded * 150;
+  const fixedSurplusNotes = Math.max(0, fixedTotalNotes - missingNotes);
+
+  const handleCopyPlanner = async () => {
+    const modeLabel =
+      craftingPriceSide === 'buy'
+        ? t('researchNotesPage.table.buyOrder', 'Poner orden de compra')
+        : t('researchNotesPage.table.instantBuy', 'Comprar al instante');
+    const summary = [
+      `Objetivo: ${targetNotes} | Saldo: ${ownedNotes} | Faltan: ${missingNotes} (${modeLabel})`,
+      bestItem && bestItemData
+        ? `Menor coste esperado: ${bestItem.item.name} x${bestItemData.craftsNeeded} (~${bestItemData.expectedNotes} notas, rendimiento medio estimado)`
+        : null,
+      `Menor nº de operaciones: Peer Reviewed Research x${fixedRecipesNeeded} (${fixedTotalNotes} notas fijas, sobran ${fixedSurplusNotes})`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      setPlannerCopied(true);
+      setTimeout(() => setPlannerCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
 
   return (
     <>
@@ -111,15 +168,19 @@ export default function ResearchNotesPageLayout({
                   {t('researchNotesPage.craftingCostSource', 'Crafting cost source')}
                 </p>
                 <p className="mt-1 text-xs text-gray-500">
-                  {t(
-                    'researchNotesPage.table.useBuyPrices',
-                    'Use buy or sell prices for material costs'
-                  )}
+                  {craftingPriceSide === 'buy'
+                    ? t('researchNotesPage.table.useBuyPrices', 'Use buy order prices for material costs')
+                    : t('researchNotesPage.table.useSellPrices', 'Use instant buy prices for material costs')}
                 </p>
               </div>
-              <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[220px]">
+              <div
+                role="group"
+                aria-label={t('researchNotesPage.craftingCostSource', 'Crafting cost source')}
+                className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[260px]"
+              >
                 <button
                   type="button"
+                  aria-pressed={craftingPriceSide === 'buy'}
                   onClick={() => onCraftingPriceSideChange('buy')}
                   className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                     craftingPriceSide === 'buy'
@@ -127,10 +188,11 @@ export default function ResearchNotesPageLayout({
                       : 'bg-slate-700/50 text-gray-400 hover:bg-slate-700 hover:text-gray-200'
                   }`}
                 >
-                  {t('researchNotesPage.table.buy')}
+                  {t('researchNotesPage.table.buyOrder', 'Place Buy Order')}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={craftingPriceSide === 'sell'}
                   onClick={() => onCraftingPriceSideChange('sell')}
                   className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                     craftingPriceSide === 'sell'
@@ -138,7 +200,97 @@ export default function ResearchNotesPageLayout({
                       : 'bg-slate-700/50 text-gray-400 hover:bg-slate-700 hover:text-gray-200'
                   }`}
                 >
-                  {t('researchNotesPage.table.sell')}
+                  {t('researchNotesPage.table.instantBuy', 'Buy Instantly')}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-slate-800/60 p-4 backdrop-blur-sm sm:p-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-4 md:items-end">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-gray-400 mb-1">
+                  {t('researchNotesPage.planner.target', 'Notas objetivo')}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={targetNotes}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value) || 0);
+                    setTargetNotes(val);
+                    try {
+                      localStorage.setItem('tf_rn_target', String(val));
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-gray-400 mb-1">
+                  {t('researchNotesPage.planner.owned', 'Notas que ya tengo')}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={ownedNotes}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value) || 0);
+                    setOwnedNotes(val);
+                    try {
+                      localStorage.setItem('tf_rn_owned', String(val));
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white font-mono"
+                />
+              </div>
+              <div className="rounded-lg bg-slate-900/70 px-3 py-2 border border-slate-700/60">
+                <p className="text-[11px] uppercase text-gray-400">
+                  {t('researchNotesPage.planner.missing', 'Faltan / Unidades')}
+                </p>
+                <p className="text-sm font-bold text-emerald-300 font-mono">
+                  {missingNotes.toLocaleString()} · {bestItemData ? `${bestItemData.craftsNeeded.toLocaleString()}x` : '—'}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-900/70 px-3 py-2 border border-slate-700/60">
+                <p className="text-[11px] uppercase text-gray-400">
+                  {t('researchNotesPage.planner.totalCost', 'Coste total estimado')}
+                </p>
+                <div className="text-sm font-bold text-amber-300">
+                  {bestItemData ? <SalvageCurrency copper={bestItemData.totalCostCopper} /> : '—'}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-700/60 pt-4 md:grid-cols-2">
+              <div className="rounded-lg bg-slate-900/60 p-3 border border-slate-700/50">
+                <p className="text-[11px] font-bold uppercase text-emerald-400">
+                  {t('researchNotesPage.planner.lowestCost', 'Menor coste esperado (rendimiento medio estimado)')}
+                </p>
+                <p className="mt-1 text-xs text-slate-300">
+                  {bestItem && bestItemData
+                    ? `${bestItem.item.name}: ${bestItemData.craftsNeeded.toLocaleString()}x (~${bestItemData.expectedNotes.toLocaleString()} notas)`
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-900/60 p-3 border border-slate-700/50 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase text-sky-400">
+                    {t('researchNotesPage.planner.fewestOps', 'Menor nº de operaciones (150 fijas/receta)')}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Peer Reviewed Research: {fixedRecipesNeeded.toLocaleString()}x ({fixedTotalNotes.toLocaleString()} notas, +{fixedSurplusNotes.toLocaleString()} sobrantes)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyPlanner}
+                  className="shrink-0 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600"
+                >
+                  {plannerCopied ? t('researchNotesPage.planner.copied', 'Copiado') : t('researchNotesPage.planner.copy', 'Copiar')}
                 </button>
               </div>
             </div>

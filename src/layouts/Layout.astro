@@ -14,13 +14,18 @@ interface Props {
   bgClass?: string;
   /** openGraph type, default website */
   ogType?: string;
+  /** Explicit language override for localized URLs */
+  lang?: 'en' | 'es' | 'de' | 'fr';
+  /** Reciprocal hreflang alternates */
+  hreflangAlternates?: Array<{ lang: string; href: string }>;
 }
 
 const langCookie = Astro.cookies.get('tf_lang')?.value;
-const htmlLang =
+const cookieLang =
   langCookie === 'de' || langCookie === 'es' || langCookie === 'fr' || langCookie === 'en'
     ? langCookie
     : 'en';
+const htmlLang = Astro.props.lang ?? cookieLang;
 
 // Origen de la petición: sirve www y workers.dev (pruebas) sin romper og:image.
 const requestOrigin = Astro.url.origin;
@@ -63,6 +68,9 @@ const ogImageType = ogImage.endsWith('.png')
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
+    {(Astro.props.hreflangAlternates ?? []).map((alt) => (
+      <link rel="alternate" hreflang={alt.lang} href={alt.href} />
+    ))}
 
     <!-- Open Graph (Discord / Facebook / LinkedIn / iMessage) -->
     <meta property="og:type" content={ogType} />
