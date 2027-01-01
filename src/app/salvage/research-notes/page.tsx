@@ -91,7 +91,7 @@ export default function ResearchNotesPage() {
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-     const [sortField, setSortField] = useState<ResearchNotesSortField>('costPerNote');
+     const [sortField, setSortField] = useState<ResearchNotesSortField>('pricePerNote');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [craftingPriceSide, setCraftingPriceSide] = useState<'buy' | 'sell'>('sell');
 

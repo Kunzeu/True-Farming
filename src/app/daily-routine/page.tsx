@@ -367,7 +367,7 @@ export default function DailyRoutine() {
   const selectedFarmsData = Array.from(selectedFarms).map(id => farms.find(farm => farm.id === id)).filter(Boolean) as FarmItem[];
   const activeSelectedFarmsData = selectedFarmsData.filter((farm) => {
     const f = farm as FarmItem & { status?: string; isActive?: boolean; available?: boolean };
-    return f.status !== 'inactive' && f.isActive !== false && f.available !== false;
+    return String(f.status) !== 'inactive' && f.isActive !== false && f.available !== false;
   });
   const totalEstimatedTime = activeSelectedFarmsData
     .reduce((total, farm) => {

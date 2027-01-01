@@ -1,10 +1,14 @@
 export type AnalyticsEventName =
   | 'tool_open'
   | 'search_result'
+  | 'price_ready'
+  | 'price_error'
   | 'calculation_used'
   | 'waypoint_copy'
   | 'shopping_list_copy'
-  | 'legendary_select';
+  | 'routine_save'
+  | 'legendary_select'
+  | 'project_resume';
 
 export function trackEvent(
   eventName: AnalyticsEventName,

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, FileText, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { trackEvent } from '@/lib/analytics';
 import SalvagePageShell from '@/components/salvage/SalvagePageShell';
 import SalvageInfoNote from '@/components/salvage/SalvageInfoNote';
 import ResearchNotesTable from '@/components/salvage/research-notes/ResearchNotesTable';
@@ -103,6 +104,7 @@ export default function ResearchNotesPageLayout({
     try {
       await navigator.clipboard.writeText(summary);
       setPlannerCopied(true);
+      trackEvent('shopping_list_copy', { tool: 'research_notes', mode: craftingPriceSide });
       setTimeout(() => setPlannerCopied(false), 2000);
     } catch {
       /* ignore */
